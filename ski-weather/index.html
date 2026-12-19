@@ -1,0 +1,979 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b2d55">
+<title>⛷️ 스키장 일정 기상 대시보드</title>
+<meta name="description" content="하이원·모나용평 스키 여행 일정의 시간대별 기온·돌풍, ECMWF·GFS 앙상블, 10년 실측 기후, 실시간 CCTV를 6시간마다 자동 갱신">
+<meta property="og:title" content="⛷️ 스키장 일정 기상 대시보드">
+<meta property="og:description" content="하이원 · 모나용평 스키 여행 일정 날씨 대시보드">
+<meta property="og:image" content="https://guyster323.github.io/ski-weather/assets/banner-high1.jpg">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%9B%B7%EF%B8%8F%3C/text%3E%3C/svg%3E">
+<style>
+:root{
+  --bg:#eef4fb; --card:#ffffff; --ink:#13233a; --muted:#5a6b82; --line:#dbe6f2;
+  --blue:#2563eb; --sky:#0ea5e9; --violet:#7c3aed; --orange:#f97316; --teal:#0d9488; --red:#dc2626;
+  --good:#12a150; --caution:#e5a100; --danger:#e23a3a;
+  --radius:18px; --shadow:0 10px 30px rgba(15,40,80,.08);
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Noto Sans KR","Malgun Gothic","Segoe UI",Roboto,sans-serif;
+  background:linear-gradient(180deg,#e4effb 0%,#f3f7fc 320px,#f5f7fb 100%);color:var(--ink);line-height:1.45;-webkit-font-smoothing:antialiased}
+a{color:var(--blue)}
+button{font:inherit;color:inherit}
+h1,h2,h3,p{margin:0}
+
+/* ---------- 헤더 ---------- */
+.hero{background:linear-gradient(135deg,#0a2a52 0%,#155293 55%,#2f83d1 100%);color:#fff;padding:16px 14px 14px}
+.hero-in{max-width:1080px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.hero h1{font-size:1.16rem;letter-spacing:-.01em;line-height:1.25}
+.hero-sub{margin-top:2px;font-size:.74rem;opacity:.82}
+.hero-badges{display:flex;gap:6px;flex-wrap:wrap}
+.badge{display:inline-flex;align-items:center;gap:4px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.28);padding:5px 10px;border-radius:999px;font-size:.72rem;white-space:nowrap;font-variant-numeric:tabular-nums}
+.badge.warn{background:#b45309;border-color:#f59e0b}
+
+/* ---------- 일정 탭 ---------- */
+.tabs-wrap{position:sticky;top:0;z-index:40;background:rgba(240,246,252,.94);backdrop-filter:saturate(1.5) blur(10px);-webkit-backdrop-filter:saturate(1.5) blur(10px);border-bottom:1px solid var(--line);padding:7px 10px}
+.tabs{max-width:1080px;margin:0 auto;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.tab{display:flex;flex-direction:column;gap:1px;padding:7px 8px;border-radius:14px;border:1.5px solid var(--line);background:#fff;cursor:pointer;text-align:left;min-width:0;transition:background .15s,border-color .15s,color .15s}
+.tab .tab-label{display:flex;align-items:center;gap:5px;font-size:.78rem;font-weight:800;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tab small{font-size:.62rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+.tab.active{border-color:#1d4ed8;background:#1d4ed8;color:#fff;box-shadow:0 6px 16px rgba(29,78,216,.28)}
+.tab.active small{color:rgba(255,255,255,.85)}
+.dot{width:8px;height:8px;border-radius:50%;flex:0 0 auto;box-shadow:0 0 0 2px rgba(255,255,255,.55)}
+.dot-good{background:#22c55e}.dot-caution{background:#facc15}.dot-danger{background:#ef4444}
+
+/* ---------- 본문 ---------- */
+main{max-width:1080px;margin:0 auto;padding:12px 12px 44px}
+.state-box{margin:30px auto;text-align:center;font-size:.85rem;color:var(--muted);padding:20px}
+.state-box.error{background:#fff1f1;border:1px solid #fecaca;border-radius:16px;color:#991b1b}
+.state-box button{margin-top:8px}
+
+/* 배너 */
+.banner{position:relative;border-radius:22px;overflow:hidden;box-shadow:var(--shadow);height:238px}
+.banner-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 55%}
+.banner-grad{position:absolute;inset:0;background:linear-gradient(180deg,rgba(6,20,40,.05) 0%,rgba(6,20,40,.08) 38%,rgba(6,22,45,.84) 100%)}
+.banner-top{position:absolute;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.banner-kicker{background:rgba(8,25,50,.55);backdrop-filter:blur(4px);color:#fff;font-size:.7rem;font-weight:700;padding:4px 10px;border-radius:999px}
+.banner-bottom{position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:space-between;align-items:flex-end;gap:10px;padding:12px 14px 14px;flex-wrap:wrap}
+.banner-title{color:#fff;font-size:1.75rem;letter-spacing:-.02em;line-height:1.1;text-shadow:0 2px 14px rgba(0,0,0,.4)}
+.banner-stay{font-size:1rem;font-weight:600;opacity:.95;margin-left:4px}
+.banner-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chip{display:inline-flex;align-items:center;gap:4px;background:rgba(255,255,255,.94);color:#0f2a4a;font-size:.7rem;font-weight:700;padding:4px 9px;border-radius:999px;white-space:nowrap}
+.chip-cancel{background:#fde68a;color:#7c4a03}
+.chip-dday{background:#dbeafe;color:#1d4ed8}
+.banner-signal{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.95);border-radius:16px;padding:8px 12px 8px 8px;box-shadow:0 6px 18px rgba(0,0,0,.20);flex:0 0 auto}
+.banner-signal .pikki{width:46px;height:46px}
+.banner-signal-text strong{display:block;font-size:.95rem;line-height:1.15}
+.banner-signal-text span{display:block;font-size:.68rem;color:var(--muted);white-space:nowrap;font-weight:600}
+
+/* 피끄리 ㅍ 신호등 */
+.pikki{display:block;flex:0 0 auto}
+.pikki-good{color:#12a150}
+.pikki-caution{color:#e5a100}
+.pikki-danger{color:#e23a3a}
+
+/* 핵심 항목 3종 */
+.items{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+.item{background:var(--card);border-radius:16px;padding:9px 10px 10px;box-shadow:var(--shadow);border-top:4px solid var(--line);min-width:0}
+.item-good{border-top-color:var(--good)}
+.item-caution{border-top-color:var(--caution)}
+.item-danger{border-top-color:var(--danger)}
+.item-top{display:flex;align-items:center;gap:4px}
+.item-icon{font-size:.95rem;line-height:1}
+.item-label{font-size:.68rem;font-weight:800;color:var(--muted)}
+.item-top .pikki{width:24px;height:24px;margin-left:auto}
+.item-headline{font-size:.88rem;font-weight:800;margin-top:3px;letter-spacing:-.01em;line-height:1.22;word-break:keep-all}
+.item-detail{font-size:.64rem;color:var(--muted);margin-top:2px;line-height:1.32;word-break:keep-all}
+
+/* 하이라이트 */
+.highlights{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-direction:column;gap:5px}
+.highlights li{display:flex;gap:7px;align-items:flex-start;background:rgba(255,255,255,.8);border:1px solid var(--line);border-radius:12px;padding:6px 10px;font-size:.78rem;font-weight:650;word-break:keep-all}
+.hl-ico{flex:0 0 auto;line-height:1.35}
+
+/* 공통 블록 */
+.block{margin-top:12px;background:var(--card);border-radius:var(--radius);padding:12px;box-shadow:var(--shadow)}
+.block-head{display:flex;justify-content:space-between;align-items:center;gap:6px 10px;flex-wrap:wrap;margin-bottom:8px}
+.block-head h3{font-size:.95rem;letter-spacing:-.01em}
+.block-head h3 small{font-weight:600;color:var(--muted);font-size:.66rem;margin-left:4px}
+.pill{font-size:.66rem;background:#eef4fb;color:#1e4e8a;padding:3px 8px;border-radius:999px;font-weight:700;white-space:nowrap}
+.scroll-hint{font-size:.64rem;color:var(--muted);font-weight:600}
+.footnote{margin-top:8px;font-size:.62rem;color:var(--muted);line-height:1.4}
+
+/* 차트 */
+.legend{display:flex;flex-wrap:wrap;gap:4px 10px;margin:0 0 7px;font-size:.64rem;color:var(--muted);font-weight:600}
+.legend span{display:inline-flex;align-items:center}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px}
+.legend i.dash{background:none!important;border-top:2px dashed var(--c);height:0;border-radius:0;width:14px}
+.chart-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;scrollbar-width:thin;border-radius:12px;background:linear-gradient(180deg,#f8fbff,#f1f6fc);border:1px solid var(--line)}
+.chart-scroll svg{display:block}
+.chart-scroll::-webkit-scrollbar{height:6px}
+.chart-scroll::-webkit-scrollbar-thumb{background:#c4d6ea;border-radius:3px}
+
+/* Apple Weather */
+.aw-strip{display:flex;gap:5px;overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:4px}
+.aw-day{flex:0 0 auto;width:60px;border-radius:12px;border:1px solid var(--line);padding:5px 2px 6px;text-align:center;background:#fff}
+.aw-day.in-trip{border-color:#2563eb;background:#eff6ff;box-shadow:inset 0 0 0 1px #2563eb}
+.aw-wd{font-size:.62rem;color:var(--muted);font-weight:700}
+.aw-date{font-size:.66rem;font-weight:800}
+.aw-ico{font-size:1.08rem;line-height:1.35}
+.aw-temp{font-size:.66rem;font-weight:700;white-space:nowrap}
+.aw-temp b{color:#c2410c}
+.aw-temp span{color:#1d4ed8;margin-left:1px}
+.aw-pop{font-size:.58rem;color:#0369a1;font-weight:700}
+.attrib{margin-top:7px;font-size:.66rem;color:var(--muted)}
+.attrib a{color:var(--muted)}
+
+/* 표 */
+.table-scroll{overflow-x:auto}
+.rtable{width:100%;border-collapse:collapse;font-size:.76rem}
+.rtable th{font-size:.64rem;color:var(--muted);font-weight:800;text-align:right;padding:5px 4px;border-bottom:2px solid var(--line);white-space:nowrap;line-height:1.25}
+.rtable th small{display:block;font-weight:600;font-size:.58rem;color:#8598af}
+.rtable th:first-child,.rtable td:first-child{text-align:left}
+.rtable td{text-align:right;padding:6px 4px;border-bottom:1px solid var(--line);vertical-align:top}
+.rtable tr:last-child td{border-bottom:0}
+.rtable .cell{display:flex;flex-direction:column;align-items:flex-end;gap:1px;white-space:nowrap}
+.rtable .cell .v{font-weight:800;font-variant-numeric:tabular-nums}
+.rtable .cell .s{font-size:.6rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.rtable td.cell-lead{text-align:left}
+.rtable td.cell-lead .cell{align-items:flex-start;white-space:normal}
+.rtable tr.row-flag{background:#f5faff}
+.flag{display:inline-block;font-size:.56rem;font-weight:800;padding:1px 5px;border-radius:999px;margin-left:3px;vertical-align:1.5px}
+.flag-cold{background:#dbeafe;color:#1d4ed8}
+.flag-wind{background:#fef3c7;color:#92500a}
+.flag-warm{background:#fee2e2;color:#b91c1c}
+tr.row-warn td{background:#fff7ed}
+.model-block{margin-top:10px}
+.model-head{display:flex;align-items:center;gap:6px;margin:8px 0 3px}
+.model-name{font-weight:800;font-size:.8rem}
+.empty-note{font-size:.74rem;color:var(--muted);padding:10px 2px}
+
+/* 기상청 링크 · 다음 갱신 */
+.kma-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px}
+.kma-note,.next-note{font-size:.68rem;color:var(--muted);font-weight:600}
+.next-note{margin-top:10px}
+.btn-link{display:inline-flex;align-items:center;gap:4px;font-size:.73rem;font-weight:800;text-decoration:none;padding:6px 10px;border-radius:10px;background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe;cursor:pointer}
+
+/* ---------- CCTV ---------- */
+.cctv{margin-top:18px}
+.cctv-grid{display:grid;grid-template-columns:1fr;gap:16px}
+.cctv-block{min-width:0}
+.cctv-head{display:flex;align-items:center;gap:8px;margin-bottom:7px}
+.cctv-head h3{font-size:.95rem}
+.live-badge{display:inline-flex;align-items:center;gap:4px;font-size:.6rem;font-weight:800;color:#b91c1c;background:#fee2e2;padding:2px 7px;border-radius:999px}
+.live-badge::before{content:'';width:6px;height:6px;border-radius:50%;background:#dc2626;animation:blink 1.4s infinite}
+@keyframes blink{50%{opacity:.25}}
+.cam-stage{position:relative;background:#0b1a2e;border-radius:14px;overflow:hidden;aspect-ratio:16/9}
+.cam-stage video{width:100%;height:100%;display:block;object-fit:cover;background:#0b1a2e}
+.cam-status{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;color:#dbeafe;font-size:.78rem;padding:16px;background:radial-gradient(circle at 50% 40%,rgba(30,80,140,.55),rgba(8,20,40,.92));line-height:1.5}
+.cam-status a{color:#93c5fd}
+.cam-status[hidden]{display:none}
+.cam-chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+.cam-chip{display:inline-flex;align-items:center;gap:4px;font-size:.68rem;font-weight:700;padding:5px 8px;border-radius:999px;border:1px solid var(--line);background:#fff;color:var(--ink);text-decoration:none;cursor:pointer;line-height:1.2}
+.cam-chip b{font-size:.58rem;background:#e0ecfa;color:#1d4ed8;border-radius:999px;padding:1px 5px;font-variant-numeric:tabular-nums}
+button.cam-chip.active{background:#1d4ed8;border-color:#1d4ed8;color:#fff}
+button.cam-chip.active b{background:rgba(255,255,255,.25);color:#fff}
+.cam-chip.warn{color:#94a3b8;border-style:dashed}
+.cctv-note{font-size:.7rem;color:var(--muted);margin-bottom:8px;font-weight:600}
+.cctv-note.small{font-size:.62rem;margin-top:8px}
+.cctv-foot{margin-top:9px}
+.cctv .btn-link{margin-top:2px}
+
+/* ---------- 푸터 ---------- */
+.footer{margin-top:22px;font-size:.66rem;color:var(--muted);display:flex;flex-direction:column;gap:5px;text-align:center;padding:0 6px;line-height:1.5}
+.footer a{color:#2563eb}
+
+/* ---------- 데스크톱 ---------- */
+@media (min-width:760px){
+  .hero{padding:20px 20px 16px}
+  .hero h1{font-size:1.4rem}
+  .tabs-wrap{padding:9px 16px}
+  .tab{flex-direction:row;align-items:center;gap:6px;padding:9px 12px}
+  .tab .tab-label{font-size:.9rem}
+  .tab small{font-size:.7rem}
+  .banner{height:330px}
+  .banner-bottom{padding:18px 20px 18px}
+  .banner-title{font-size:2.3rem}
+  .banner-signal{padding:10px 16px 10px 10px}
+  .banner-signal .pikki{width:58px;height:58px}
+  .banner-signal-text strong{font-size:1.05rem}
+  .banner-signal-text span{font-size:.75rem}
+  .items{gap:10px;margin-top:12px}
+  .item{padding:12px 14px 13px}
+  .item-headline{font-size:1rem}
+  .item-detail{font-size:.7rem}
+  .highlights li{font-size:.83rem}
+  .block{padding:16px}
+  .aw-strip{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:6px;overflow:visible}
+  .aw-day{width:auto}
+  .cctv-grid{grid-template-columns:1.3fr 1fr}
+}
+@media (max-width:719px){
+  .rtable thead{display:none}
+  .rtable,.rtable tbody,.rtable tr,.rtable td{display:block}
+  .rtable tr{border:1px solid var(--line);border-radius:14px;padding:8px 11px;margin-bottom:8px;background:#fff}
+  .rtable tr.row-flag{background:#f5faff}
+  .rtable tr.row-warn{background:#fff7ed}
+  .rtable td{display:flex;justify-content:space-between;align-items:baseline;gap:10px;text-align:right;padding:3px 0;border:0}
+  .rtable td::before{content:attr(data-label);font-size:.65rem;font-weight:700;color:var(--muted);flex:0 0 auto;text-align:left}
+  .rtable td.cell-lead{display:block;text-align:left;padding-bottom:6px;margin-bottom:4px;border-bottom:1px dashed var(--line)}
+  .rtable td.cell-lead::before{display:none}
+  .rtable td.cell-lead .cell{align-items:flex-start}
+  .rtable td.cell-lead .cell .v{font-size:.9rem}
+  .rtable .cell{align-items:flex-end}
+  .rtable tr.row-warn td{background:transparent}
+}
+@media (max-width:380px){
+  .tab .tab-label{font-size:.72rem}
+  .tab small{font-size:.58rem}
+  .item-headline{font-size:.82rem}
+  .item-detail{font-size:.6rem}
+}
+</style>
+<script defer src="https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js"></script>
+</head>
+<body>
+
+<header class="hero">
+  <div class="hero-in">
+    <div>
+      <h1>⛷️ 스키장 일정 기상 대시보드</h1>
+      <p class="hero-sub">하이원 · 모나용평 · ECMWF/GFS 앙상블 · 6시간 자동 갱신</p>
+    </div>
+    <div class="hero-badges">
+      <span class="badge" id="updated-badge">⏱ 불러오는 중…</span>
+      <span class="badge warn" id="stale-badge" hidden>⚠️ 갱신 지연</span>
+    </div>
+  </div>
+</header>
+
+<div class="tabs-wrap">
+  <nav class="tabs" id="tabs" role="tablist" aria-label="일정 선택"></nav>
+</div>
+
+<main>
+  <div id="loading" class="state-box">☃️ 날씨 데이터를 불러오는 중…</div>
+  <div id="error-box" class="state-box error" hidden></div>
+  <div id="panels"></div>
+
+  <section class="block cctv" id="cctv" hidden aria-label="실시간 스키장 CCTV"></section>
+  <footer class="footer" id="footer"></footer>
+</main>
+
+<noscript><p style="text-align:center;padding:20px">이 대시보드는 JavaScript가 필요합니다.</p></noscript>
+
+<script>
+(function () {
+  'use strict';
+
+  // ---------------- 공통 유틸 ----------------
+  var WD = ['일', '월', '화', '수', '목', '금', '토'];
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function isoToDate(iso) { return new Date(iso + 'T12:00:00+09:00'); }
+  function monthDay(iso) { var p = iso.split('-'); return (+p[1]) + '/' + (+p[2]); }
+  function weekdayKo(iso) { return WD[isoToDate(iso).getDay()]; }
+  function dateLabel(iso) { return monthDay(iso) + '(' + weekdayKo(iso) + ')'; }
+  function kstToday() { return new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10); }
+  function fmtKst(iso) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(iso || '');
+    return m ? (m[1] + '.' + m[2] + '.' + m[3] + ' ' + m[4] + ':' + m[5]) : (iso || '—');
+  }
+  function fmtT(v) { return v == null ? '—' : (Math.round(v * 10) / 10).toFixed(1) + '°C'; }
+  function fmtT1(v) { return v == null ? '—' : (Math.round(v * 10) / 10).toFixed(1) + '°'; }
+  function mdLink(md) {
+    var m = /^\[(.+)\]\((.+)\)$/.exec(md || '');
+    if (!m) return esc(md || '');
+    return '<a href="' + esc(m[2]) + '" target="_blank" rel="noopener">' + m[1] + '</a>';
+  }
+  function tripDday(start, end) {
+    var today = kstToday();
+    if (today > end) return '종료';
+    if (today >= start) {
+      var n = Math.round((Date.parse(today + 'T00:00:00Z') - Date.parse(start + 'T00:00:00Z')) / 86400000) + 1;
+      return '여행 중 · ' + n + '일차';
+    }
+    var d = Math.round((Date.parse(start + 'T00:00:00Z') - Date.parse(today + 'T00:00:00Z')) / 86400000);
+    return d === 0 ? 'D-DAY' : 'D-' + d;
+  }
+
+  var COND = {
+    'Clear': ['☀️', '맑음'], 'Mostly Clear': ['🌤️', '대체로 맑음'], 'Partly Cloudy': ['⛅', '구름 조금'],
+    'Mostly Cloudy': ['🌥️', '대체로 흐림'], 'Cloudy': ['☁️', '흐림'], 'Snow': ['❄️', '눈'], 'Flurries': ['🌨️', '눈발'],
+    'Rain': ['🌧️', '비'], 'Showers': ['🌦️', '소나기'], 'Drizzle': ['🌦️', '이슬비'], 'Sleet': ['🌨️', '진눈깨비'],
+    'Freezing Rain': ['🧊', '어는 비'], 'Thunderstorms': ['⛈️', '뇌우'], 'Foggy': ['🌫️', '안개'], 'Windy': ['💨', '바람']
+  };
+  function condEmoji(c) { return (COND[c] || ['🌡️'])[0]; }
+  function condKo(c) { return (COND[c] || ['', c || '—'])[1]; }
+
+  // ---------------- 피끄리(ㅍ) 신호등 SVG ----------------
+  function pikki(level, cls) {
+    var faces = {
+      good: '<circle cx="48" cy="55" r="5.5" fill="currentColor"/><circle cx="72" cy="55" r="5.5" fill="currentColor"/>' +
+            '<path d="M45 71 Q60 86 75 71" fill="none" stroke="currentColor" stroke-width="5.5" stroke-linecap="round"/>',
+      caution: '<path d="M41 47 L52 51 M79 47 L68 51" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round"/>' +
+               '<circle cx="47" cy="57" r="4.8" fill="currentColor"/><circle cx="73" cy="57" r="4.8" fill="currentColor"/>' +
+               '<path d="M45 79 q7.5 -7 15 0 t15 0" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>',
+      danger: '<path d="M42 50 l11 11 M53 50 l-11 11 M67 50 l11 11 M78 50 l-11 11" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>' +
+              '<path d="M45 83 Q60 67 75 83" fill="none" stroke="currentColor" stroke-width="5.5" stroke-linecap="round"/>'
+    };
+    var lv = faces[level] ? level : 'good';
+    return '<svg class="pikki pikki-' + lv + (cls ? ' ' + cls : '') + '" viewBox="0 0 120 120" aria-hidden="true">' +
+      '<circle cx="60" cy="60" r="54" fill="currentColor" opacity=".12"/>' +
+      '<path d="M18 30 H102 M36 30 V96 M84 30 V96" fill="none" stroke="currentColor" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>' +
+      faces[lv] + '</svg>';
+  }
+
+  // ---------------- 헤더 / 탭 ----------------
+  function renderTabs(data) {
+    var nav = document.getElementById('tabs');
+    nav.innerHTML = data.tabs.map(function (t) {
+      return '<button class="tab" role="tab" id="tab-' + t.id + '" data-tab="' + t.id + '" aria-controls="panel-' + t.id + '" aria-selected="false" tabindex="-1">' +
+        '<span class="tab-label"><i class="dot dot-' + t.signal.level + '"></i>' + esc(t.tab_label) + '</span>' +
+        '<small>' + esc(t.tab_sub) + '</small></button>';
+    }).join('');
+    Array.prototype.forEach.call(nav.querySelectorAll('.tab'), function (btn) {
+      btn.addEventListener('click', function () { selectTab(btn.dataset.tab, true); });
+      btn.addEventListener('keydown', function (e) {
+        if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+        var tabs = Array.prototype.slice.call(nav.querySelectorAll('.tab'));
+        var i = tabs.indexOf(btn);
+        var j = (i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length;
+        tabs[j].focus(); selectTab(tabs[j].dataset.tab, true);
+      });
+    });
+  }
+
+  function selectTab(id, push) {
+    var tabs = document.querySelectorAll('.tab');
+    Array.prototype.forEach.call(tabs, function (b) {
+      var on = b.dataset.tab === id;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+      b.tabIndex = on ? 0 : -1;
+    });
+    var panels = document.querySelectorAll('.panel');
+    Array.prototype.forEach.call(panels, function (p) { p.hidden = p.id !== 'panel-' + id; });
+    if (push && history.replaceState) history.replaceState(null, '', '#' + id);
+    var c = document.getElementById('chart-' + id);
+    if (c && c.dataset.scrollTo && !c.dataset.scrolled) {
+      c.scrollLeft = Number(c.dataset.scrollTo);
+      c.dataset.scrolled = '1';
+    }
+  }
+
+  // ---------------- 패널 ----------------
+  function bannerHtml(tab) {
+    var sig = tab.signal || {};
+    return '<div class="banner">' +
+      '<img class="banner-img" src="' + esc(tab.banner) + '" alt="' + esc(tab.banner_alt) + '" decoding="async">' +
+      '<div class="banner-grad"></div>' +
+      '<div class="banner-top"><span class="banner-kicker">' + esc(tab.kicker) + '</span>' +
+      '<span class="chip chip-dday">' + esc(tripDday(tab.date_start, tab.date_end)) + '</span></div>' +
+      '<div class="banner-bottom"><div>' +
+      '<h2 class="banner-title">' + esc(tab.title) + '<span class="banner-stay">' + esc(tab.stay) + '</span></h2>' +
+      '<div class="banner-chips">' +
+      '<span class="chip">📅 ' + dateLabel(tab.date_start) + '~' + dateLabel(tab.date_end) + '</span>' +
+      '<span class="chip chip-cancel">⏳ ' + esc(tab.cancel) + '</span>' +
+      '</div></div>' +
+      '<div class="banner-signal">' + pikki(sig.level) +
+      '<div class="banner-signal-text"><strong>' + esc(sig.label) + '</strong><span>' + esc(sig.text) + '</span></div></div>' +
+      '</div></div>';
+  }
+
+  function itemsHtml(tab) {
+    return '<div class="items">' + tab.items.map(function (it) {
+      return '<div class="item item-' + it.level + '">' +
+        '<div class="item-top"><span class="item-icon">' + it.icon + '</span><span class="item-label">' + esc(it.label) + '</span>' + pikki(it.level) + '</div>' +
+        '<div class="item-headline">' + esc(it.headline) + '</div>' +
+        '<div class="item-detail">' + esc(it.detail) + '</div></div>';
+    }).join('') + '</div>';
+  }
+
+  function highlightsHtml(tab) {
+    if (!tab.highlights || !tab.highlights.length) return '';
+    return '<ul class="highlights">' + tab.highlights.map(function (h) {
+      return '<li><span class="hl-ico">' + h.icon + '</span><span>' + esc(h.text) + '</span></li>';
+    }).join('') + '</ul>';
+  }
+
+  function chartBlockHtml(tab) {
+    var ch = tab.chart;
+    if (!ch) return '';
+    return '<div class="block">' +
+      '<div class="block-head"><h3>📈 ' + esc(ch.title) + '</h3><span class="scroll-hint">← 좌우로 밀어서 보기 →</span></div>' +
+      '<div class="legend" id="legend-' + tab.id + '"></div>' +
+      '<div class="chart-scroll" id="chart-' + tab.id + '" tabindex="0" aria-label="' + esc(ch.title) + '"></div>' +
+      '</div>';
+  }
+
+  function appleBlockHtml(tab, data) {
+    var aw = data.apple_weather && data.apple_weather[tab.apple_key];
+    if (!aw) return '';
+    var now = aw.now || {};
+    var days = aw.days || [];
+    return '<div class="block">' +
+      '<div class="block-head"><h3>🌤️ Apple Weather 10일 예보 <small>하이원 베이스 (37.206, 128.836)</small></h3>' +
+      '<span class="pill">지금 ' + now.temperature_c + '°C · 체감 ' + now.feels_like_c + '°C · ' + condKo(now.condition) + '</span></div>' +
+      '<div class="aw-strip">' + days.map(function (d) {
+        var inTrip = d.date >= tab.date_start && d.date <= tab.date_end;
+        return '<div class="aw-day' + (inTrip ? ' in-trip' : '') + '">' +
+          '<div class="aw-wd">' + weekdayKo(d.date) + '</div>' +
+          '<div class="aw-date">' + monthDay(d.date) + '</div>' +
+          '<div class="aw-ico" title="' + esc(d.condition) + '">' + condEmoji(d.condition) + '</div>' +
+          '<div class="aw-temp"><b>' + d.high_c + '°</b><span>' + d.low_c + '°</span></div>' +
+          '<div class="aw-pop">💧' + d.precipitation_chance + '%</div></div>';
+      }).join('') + '</div>' +
+      '<p class="attrib">' + mdLink(aw.attribution || data.sources.apple_attribution) + ' · 기준 ' + fmtKst(aw.fetched_at_kst) + ' KST</p>' +
+      '</div>';
+  }
+
+  function cell(v, s) {
+    return '<span class="cell"><span class="v">' + v + '</span>' + (s ? '<span class="s">' + s + '</span>' : '') + '</span>';
+  }
+  function flagHtml(flags) {
+    var map = { cold: '한파', wind: '강풍', warm: '고온/비' };
+    return (flags || []).map(function (f) { return '<span class="flag flag-' + f + '">' + (map[f] || f) + '</span>'; }).join('');
+  }
+
+  function decEnsembleHtml(tab) {
+    var ens = tab.ensemble;
+    if (!ens) return '';
+    var out = '<div class="block"><div class="block-head"><h3>📊 ' + esc(ens.title) + ' <small>베이스 793m vs 정상 1,132m</small></h3></div>';
+    ens.models.forEach(function (m) {
+      var base = m.locs[0], peak = m.locs[1];
+      var baseBy = {}, peakBy = {};
+      (base.days || []).forEach(function (d) { baseBy[d.date] = d; });
+      (peak.days || []).forEach(function (d) { peakBy[d.date] = d; });
+      var dates = (base.days || []).map(function (d) { return d.date; });
+      if (!dates.length) dates = (peak.days || []).map(function (d) { return d.date; });
+      out += '<div class="model-block"><div class="model-head"><span class="model-name">' + esc(m.name) + '</span><span class="pill">' + m.members + '개 앙상블</span></div>';
+      if (!dates.length) { out += '<p class="empty-note">예보 데이터 없음 (갱신 대기)</p></div>'; return; }
+      out += '<div class="table-scroll"><table class="rtable"><thead><tr>' +
+        '<th>날짜 · 해발</th><th>최저<small>중앙값</small></th><th>최고<small>중앙값</small></th><th>한파<small>≤-15°C</small></th>' +
+        '<th>돌풍<small>≥15m/s</small></th><th>돌풍<small>≥20m/s</small></th><th>강수<small>≥1mm</small></th><th>적설<small>중앙값</small></th></tr></thead><tbody>';
+      dates.forEach(function (date) {
+        [['base', base, baseBy[date]], ['peak', peak, peakBy[date]]].forEach(function (pair, idx) {
+          var key = pair[0], loc = pair[1], s = pair[2];
+          if (!s) return;
+          var fl = flagHtml(s.flags);
+          out += '<tr class="row-' + key + (s.flags && s.flags.length ? ' row-flag' : '') + '">' +
+            '<td class="cell-lead" data-label="날짜 · 해발">' + cell((idx === 0 ? dateLabel(date) + ' · ' : '') + loc.label, loc.elevation_m + 'm ' + fl) + '</td>' +
+            '<td data-label="최저 (중앙값)">' + cell(fmtT1(s.tmin_med), fmtT1(s.tmin_min) + ' ~ ' + fmtT1(s.tmin_max)) + '</td>' +
+            '<td data-label="최고 (중앙값)">' + cell(fmtT1(s.tmax_med), fmtT1(s.tmax_min) + ' ~ ' + fmtT1(s.tmax_max)) + '</td>' +
+            '<td data-label="한파 ≤-15°C">' + cell(s.cold15_pct + '%', '') + '</td>' +
+            '<td data-label="돌풍 ≥15m/s">' + cell(s.gust15_pct + '%', '중앙 ' + fmtT1(s.gust_med_ms).replace('°', '') + 'm/s') + '</td>' +
+            '<td data-label="돌풍 ≥20m/s">' + cell(s.gust20_pct + '%', '') + '</td>' +
+            '<td data-label="강수 ≥1mm">' + cell(s.precip_pct + '%', '중앙 ' + (s.precip_med_mm == null ? '—' : s.precip_med_mm) + 'mm') + '</td>' +
+            '<td data-label="적설">' + cell((s.snow_med_cm == null ? '—' : s.snow_med_cm) + 'cm', '최대 ' + (s.snow_max_cm == null ? '—' : s.snow_max_cm) + 'cm') + '</td>' +
+            '</tr>';
+        });
+      });
+      out += '</tbody></table></div></div>';
+    });
+    out += '<p class="footnote">' + esc(tab.footnote || '') + '</p></div>';
+    return out;
+  }
+
+  function janSharedHtml(data) {
+    var js = data.jan_shared;
+    if (!js) return '';
+    var t = js.gfs_table;
+    var out = '<div class="block"><div class="block-head"><h3>📊 ' + esc(t.title) + ' <small>1/10~13 · 하이원 vs 모나용평</small></h3></div>';
+    if (t.locs && t.locs[0].days && t.locs[0].days.length) {
+      var byLoc = {};
+      t.locs.forEach(function (l) { var m = {}; (l.days || []).forEach(function (d) { m[d.date] = d; }); byLoc[l.key] = { loc: l, byDate: m }; });
+      out += '<div class="table-scroll"><table class="rtable"><thead><tr>' +
+        '<th>날짜 · 리조트</th><th>최저<small>중앙값</small></th><th>최고<small>중앙값</small></th><th>영상<small>3°C↑</small></th>' +
+        '<th>강수<small>≥1mm</small></th><th>비 섞임<small>위험</small></th><th>강풍<small>돌풍 ≥15m/s</small></th></tr></thead><tbody>';
+      t.dates.forEach(function (date) {
+        t.locs.forEach(function (l, idx) {
+          var s = byLoc[l.key].byDate[date];
+          if (!s) return;
+          out += '<tr class="row-' + l.key + (s.flags && s.flags.length ? ' row-flag' : '') + '">' +
+            '<td class="cell-lead" data-label="날짜 · 리조트">' + cell((idx === 0 ? dateLabel(date) + ' · ' : '') + l.label, l.elevation_m + 'm ' + flagHtml(s.flags)) + '</td>' +
+            '<td data-label="최저 (중앙값)">' + cell(fmtT1(s.tmin_med), fmtT1(s.tmin_min) + ' ~ ' + fmtT1(s.tmin_max)) + '</td>' +
+            '<td data-label="최고 (중앙값)">' + cell(fmtT1(s.tmax_med), fmtT1(s.tmax_min) + ' ~ ' + fmtT1(s.tmax_max)) + '</td>' +
+            '<td data-label="영상 3°C↑">' + cell(s.warm3_pct + '%', '') + '</td>' +
+            '<td data-label="강수 ≥1mm">' + cell(s.precip_pct + '%', '중앙 ' + (s.precip_med_mm == null ? '—' : s.precip_med_mm) + 'mm') + '</td>' +
+            '<td data-label="비 섞임 위험">' + cell(s.rain_risk_pct + '%', '') + '</td>' +
+            '<td data-label="강풍 (돌풍 ≥15m/s)">' + cell(s.gust15_pct + '%', '풍속 10m/s↑ ' + s.wind10_pct + '%') + '</td>' +
+            '</tr>';
+        });
+      });
+      out += '</tbody></table></div>';
+    } else {
+      out += '<p class="empty-note">예보 데이터 없음 (갱신 대기)</p>';
+    }
+    out += '</div>';
+
+    // 10년 실측 기후
+    var c = js.climatology;
+    var maxGust = 0;
+    c.locations.forEach(function (l) { if (l.gust15_pct > maxGust) maxGust = l.gust15_pct; });
+    out += '<div class="block"><div class="block-head"><h3>🗓️ 최근 10년 실측 기후 <small>' + esc(c.period) + '</small></h3><span class="pill">ERA5</span></div>' +
+      '<div class="table-scroll"><table class="rtable"><thead><tr>' +
+      '<th>지점 · 해발</th><th>평균 최저</th><th>평균 최고</th><th>영상<small>3°C↑</small></th><th>한파<small>≤-15°C</small></th><th>돌풍<small>≥15m/s</small></th><th>최대 돌풍</th></tr></thead><tbody>';
+    c.locations.forEach(function (l) {
+      out += '<tr class="' + (l.gust15_pct === maxGust ? 'row-warn' : '') + '">' +
+        '<td class="cell-lead" data-label="지점 · 해발">' + cell(l.label, l.elevation_m + 'm') + '</td>' +
+        '<td data-label="평균 최저">' + cell(fmtT1(l.tmin_avg), '최저 ' + fmtT1(l.tmin_min)) + '</td>' +
+        '<td data-label="평균 최고">' + cell(fmtT1(l.tmax_avg), '최고 ' + fmtT1(l.tmax_max)) + '</td>' +
+        '<td data-label="영상 3°C↑">' + cell(l.warm3_pct + '%', l.warm3_days + '/40일') + '</td>' +
+        '<td data-label="한파 ≤-15°C">' + cell(l.cold15_pct + '%', l.cold15_days + '/40일') + '</td>' +
+        '<td data-label="돌풍 ≥15m/s">' + cell(l.gust15_pct + '%', l.gust15_days + '/40일') + '</td>' +
+        '<td data-label="최대 돌풍">' + cell(fmtT1(l.gust_max_ms).replace('°', '') + 'm/s', '') + '</td></tr>';
+    });
+    out += '</tbody></table></div><p class="footnote">' + esc(c.period) + ' · ' + esc(c.source) + ' · 기준 ' + esc(c.as_of) + '</p></div>';
+
+    // 기상청 + 다음 갱신
+    out += '<div class="block"><div class="kma-row">' +
+      '<a class="btn-link" href="' + esc(js.kma_outlook_url) + '" target="_blank" rel="noopener">🌡️ 기상청 1개월 전망 ↗</a>' +
+      '<span class="kma-note">' + esc(js.kma_note) + '</span></div>' +
+      '<p class="next-note">🔄 ' + esc(js.next_update_note) + '</p></div>';
+    return out;
+  }
+
+  function renderPanel(tab, data) {
+    var el = document.createElement('section');
+    el.className = 'panel';
+    el.id = 'panel-' + tab.id;
+    el.setAttribute('role', 'tabpanel');
+    el.setAttribute('aria-labelledby', 'tab-' + tab.id);
+    el.hidden = true;
+    var html = bannerHtml(tab) + itemsHtml(tab) + highlightsHtml(tab) + chartBlockHtml(tab);
+    if (tab.id === 'dec-high1') {
+      html += appleBlockHtml(tab, data) + decEnsembleHtml(tab);
+    } else {
+      html += janSharedHtml(data);
+    }
+    el.innerHTML = html;
+    return el;
+  }
+
+  // ---------------- 차트 (SVG) ----------------
+  var C = { base: '#2563eb', peak: '#7c3aed', gfs: '#94a3b8', gust: '#f97316', wind: '#0d9488', thresh: '#ef4444', warm: '#ef4444', rain: '#0ea5e9', bar: '#f59e0b' };
+
+  function legendHtml(items) {
+    return items.map(function (it) {
+      return '<span><i class="' + (it.dash ? 'dash' : '') + '" style="' + (it.dash ? '--c:' + it.color : 'background:' + it.color) + '"></i>' + esc(it.label) + '</span>';
+    }).join('');
+  }
+
+  function pathFrom(vals, xFn, yFn) {
+    var d = '', open = false;
+    for (var i = 0; i < vals.length; i++) {
+      var v = vals[i];
+      if (v == null) { open = false; continue; }
+      d += (open ? ' L' : ' M') + xFn(i).toFixed(1) + ' ' + yFn(v).toFixed(1);
+      open = true;
+    }
+    return d.trim();
+  }
+
+  function drawHourlyChart(container, legendEl, ch, uid) {
+    var times = ch.times, n = times.length;
+    var H = 16, ML = 42, MR = 14, W = ML + n * H + MR;
+    var topY = 24, topH = 140, botY = topY + topH + 40, botH = 100, Ht = botY + botH + 36;
+    var series = ch.series || [];
+
+    var allT = [], allG = [];
+    series.forEach(function (s) {
+      (s.temp || []).forEach(function (v) { if (v != null) allT.push(v); });
+      (s.gust || []).forEach(function (v) { if (v != null) { allG.push(v); } });
+      (s.wind || []).forEach(function (v) { if (v != null) { allG.push(v); } });
+    });
+    if (!allT.length) { container.innerHTML = '<p class="empty-note">차트 데이터 없음</p>'; return; }
+
+    var tlo = Math.floor((Math.min.apply(null, allT) - 1) / 5) * 5;
+    var thi = Math.ceil((Math.max.apply(null, allT) + 1) / 5) * 5;
+    if (thi - tlo < 10) thi = tlo + 10;
+    var ghi = Math.ceil(Math.max(Math.max.apply(null, allG.concat([16])) + 1, 20) / 5) * 5;
+
+    function x(i) { return ML + i * H + H / 2; }
+    function yT(v) { return topY + (thi - v) / (thi - tlo) * topH; }
+    function yW(v) { return botY + botH - v / ghi * botH; }
+
+    var s = [];
+    s.push('<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + Ht + '" viewBox="0 0 ' + W + ' ' + Ht + '" role="img" aria-label="시간대별 기온과 돌풍 차트">');
+    s.push('<defs>' +
+      '<linearGradient id="gt-' + uid + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + C.base + '" stop-opacity=".18"/><stop offset="1" stop-color="' + C.base + '" stop-opacity="0"/></linearGradient>' +
+      '<linearGradient id="gg-' + uid + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + C.gust + '" stop-opacity=".20"/><stop offset="1" stop-color="' + C.gust + '" stop-opacity="0"/></linearGradient>' +
+      '</defs>');
+
+    // 그리드: 기온
+    var step = (thi - tlo) > 30 ? 10 : 5;
+    for (var v = tlo; v <= thi; v += step) {
+      var yy = yT(v);
+      s.push('<line x1="' + ML + '" x2="' + (W - MR) + '" y1="' + yy.toFixed(1) + '" y2="' + yy.toFixed(1) + '" stroke="' + (v === 0 ? '#9fb7d1' : '#e3ecf6') + '" stroke-width="' + (v === 0 ? 1.3 : 1) + '"/>');
+      s.push('<text x="' + (ML - 6) + '" y="' + (yy + 3.5).toFixed(1) + '" text-anchor="end" font-size="10" fill="#6b7f96">' + v + '°</text>');
+    }
+    s.push('<text x="' + (ML + 4) + '" y="' + (topY - 8) + '" font-size="10.5" font-weight="700" fill="#3b5570">기온 °C</text>');
+
+    // 그리드: 바람
+    for (var w = 0; w <= ghi; w += 5) {
+      var yw = yW(w);
+      s.push('<line x1="' + ML + '" x2="' + (W - MR) + '" y1="' + yw.toFixed(1) + '" y2="' + yw.toFixed(1) + '" stroke="#e3ecf6" stroke-width="1"/>');
+      if (w % 10 === 0) s.push('<text x="' + (ML - 6) + '" y="' + (yw + 3.5).toFixed(1) + '" text-anchor="end" font-size="10" fill="#6b7f96">' + w + '</text>');
+    }
+    s.push('<text x="' + (ML + 4) + '" y="' + (botY - 8) + '" font-size="10.5" font-weight="700" fill="#3b5570">바람 m/s</text>');
+
+    // 날짜 경계 + 라벨
+    for (var i = 0; i < n; i++) {
+      if (times[i].slice(11, 16) !== '00:00') continue;
+      var xb = ML + i * H;
+      s.push('<line x1="' + xb + '" x2="' + xb + '" y1="' + topY + '" y2="' + (botY + botH) + '" stroke="#cfdded" stroke-width="1"/>');
+      // 다음 자정 또는 끝까지의 중심
+      var j = i + 1; while (j < n && times[j].slice(11, 16) !== '00:00') j++;
+      var cx = ML + ((i + j) / 2) * H;
+      s.push('<text x="' + cx.toFixed(1) + '" y="' + (botY + botH + 16) + '" text-anchor="middle" font-size="11" font-weight="800" fill="#2b4560">' + dateLabel(times[i].slice(0, 10)) + '</text>');
+      s.push('<text x="' + (xb + 4) + '" y="' + (botY + botH + 28) + '" font-size="8.5" fill="#8aa0b6">00시</text>');
+      if (i + 12 < n) s.push('<text x="' + (ML + (i + 12) * H + 4) + '" y="' + (botY + botH + 28) + '" font-size="8.5" fill="#8aa0b6">12시</text>');
+    }
+    s.push('<line x1="' + ML + '" x2="' + (W - MR) + '" y1="' + (botY + botH) + '" y2="' + (botY + botH) + '" stroke="#b7c9dc" stroke-width="1"/>');
+
+    // 기온선
+    var base = series.filter(function (a) { return a.id === 'base'; })[0];
+    var peak = series.filter(function (a) { return a.id === 'peak'; })[0];
+    var gfs = series.filter(function (a) { return a.id === 'base_gfs'; })[0];
+    if (base) {
+      var dBase = pathFrom(base.temp, x, yT);
+      s.push('<path d="' + dBase + ' L' + x(n - 1) + ' ' + (topY + topH) + ' L' + x(0) + ' ' + (topY + topH) + ' Z" fill="url(#gt-' + uid + ')"/>');
+      s.push('<path d="' + dBase + '" fill="none" stroke="' + C.base + '" stroke-width="2.4" stroke-linejoin="round"/>');
+    }
+    if (peak) s.push('<path d="' + pathFrom(peak.temp, x, yT) + '" fill="none" stroke="' + C.peak + '" stroke-width="2" stroke-linejoin="round"/>');
+    if (gfs) s.push('<path d="' + pathFrom(gfs.temp, x, yT) + '" fill="none" stroke="' + C.gfs + '" stroke-width="1.7" stroke-dasharray="5 4"/>');
+
+    // 돌풍 기준선
+    if (ghi >= 15) {
+      s.push('<line x1="' + ML + '" x2="' + (W - MR) + '" y1="' + yW(15) + '" y2="' + yW(15) + '" stroke="' + C.thresh + '" stroke-width="1.3" stroke-dasharray="6 4"/>');
+      s.push('<text x="' + (W - MR - 4) + '" y="' + (yW(15) - 4) + '" text-anchor="end" font-size="9.5" font-weight="700" fill="' + C.thresh + '">돌풍 15m/s (운휴 변수)</text>');
+    }
+    if (ghi >= 20) {
+      s.push('<line x1="' + ML + '" x2="' + (W - MR) + '" y1="' + yW(20) + '" y2="' + yW(20) + '" stroke="' + C.thresh + '" stroke-width="1" stroke-dasharray="2 4" opacity=".7"/>');
+      s.push('<text x="' + (W - MR - 4) + '" y="' + (yW(20) - 4) + '" text-anchor="end" font-size="9" font-weight="700" fill="' + C.thresh + '" opacity=".85">20m/s</text>');
+    }
+
+    // 바람선
+    if (base) {
+      var dG = pathFrom(base.gust, x, yW);
+      s.push('<path d="' + dG + ' L' + x(n - 1) + ' ' + (botY + botH) + ' L' + x(0) + ' ' + (botY + botH) + ' Z" fill="url(#gg-' + uid + ')"/>');
+      s.push('<path d="' + dG + '" fill="none" stroke="' + C.gust + '" stroke-width="2.3" stroke-linejoin="round"/>');
+      s.push('<path d="' + pathFrom(base.wind, x, yW) + '" fill="none" stroke="' + C.wind + '" stroke-width="1.8" stroke-linejoin="round"/>');
+      // 최대 돌풍 마커
+      var mi = 0; base.gust.forEach(function (v, k) { if (v != null && v > base.gust[mi]) mi = k; });
+      var mv = base.gust[mi];
+      if (mv != null && mv >= 10) {
+        var mx = x(mi), my = yW(mv);
+        s.push('<circle cx="' + mx.toFixed(1) + '" cy="' + my.toFixed(1) + '" r="4" fill="#fff" stroke="' + C.gust + '" stroke-width="2.5"/>');
+        var tx = Math.min(Math.max(mx, ML + 30), W - MR - 30);
+        s.push('<text x="' + tx.toFixed(1) + '" y="' + (my - 8).toFixed(1) + '" text-anchor="middle" font-size="10" font-weight="800" fill="#c2410c">' + mv.toFixed(1) + 'm/s</text>');
+      }
+    }
+    if (gfs && gfs.gust) s.push('<path d="' + pathFrom(gfs.gust, x, yW) + '" fill="none" stroke="' + C.gfs + '" stroke-width="1.6" stroke-dasharray="5 4"/>');
+    s.push('</svg>');
+
+    container.innerHTML = s.join('');
+    if (legendEl) {
+      var items = [];
+      if (base) { items.push({ color: C.base, label: '베이스 기온' }, { color: C.gust, label: '베이스 돌풍' }, { color: C.wind, label: '베이스 풍속' }); }
+      if (peak) items.push({ color: C.peak, label: '정상 기온' });
+      if (gfs) items.push({ color: C.gfs, dash: true, label: 'GFS(베이스)' });
+      items.push({ color: C.thresh, dash: true, label: '돌풍 15m/s 기준' });
+      legendEl.innerHTML = legendHtml(items);
+    }
+    container.dataset.scrollTo = '0';
+  }
+
+  function drawDailyChart(container, legendEl, ch, tab) {
+    var dates = ch.dates || [], days = ch.days || [], n = dates.length;
+    if (!n) { container.innerHTML = '<p class="empty-note">차트 데이터 없음</p>'; return; }
+    var STEP = 50, ML = 42, MR = 14, W = ML + n * STEP + MR;
+    var topY = 24, topH = 150, botY = topY + topH + 38, botH = 90, Ht = botY + botH + 42;
+
+    var lo = Infinity, hi = -Infinity;
+    days.forEach(function (d) {
+      if (d.tmin_min != null) lo = Math.min(lo, d.tmin_min);
+      if (d.tmax_max != null) hi = Math.max(hi, d.tmax_max);
+    });
+    lo = Math.floor((lo - 1) / 5) * 5; hi = Math.ceil((hi + 1) / 5) * 5;
+    if (hi - lo < 10) hi = lo + 10;
+
+    function cx(i) { return ML + i * STEP + STEP / 2; }
+    function yT(v) { return topY + (hi - v) / (hi - lo) * topH; }
+    function yP(p) { return botY + botH - (p / 100) * botH; }
+
+    var cmp = ch.compare || {};
+    var cmpBy = {};
+    if (cmp.dates) cmp.dates.forEach(function (dt, k) { cmpBy[dt] = { tmin: cmp.tmin_med[k], tmax: cmp.tmax_med[k] }; });
+
+    var s = [];
+    s.push('<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + Ht + '" viewBox="0 0 ' + W + ' ' + Ht + '" role="img" aria-label="일별 기온 범위와 강풍 확률 차트">');
+
+    // 여행 기간 밴드
+    var tripStart = -1;
+    dates.forEach(function (dt, i) {
+      if (dt >= ch.trip_start && dt <= ch.trip_end) {
+        if (tripStart < 0) tripStart = i;
+        s.push('<rect x="' + (ML + i * STEP) + '" y="' + (topY - 10) + '" width="' + STEP + '" height="' + (botY + botH - topY + 10) + '" fill="rgba(37,99,235,.075)"/>');
+      }
+    });
+    if (tripStart >= 0) s.push('<text x="' + (ML + tripStart * STEP + 4) + '" y="' + (topY - 12) + '" font-size="10" font-weight="800" fill="#1d4ed8">▼ 여행 1/10~13</text>');
+
+    // 그리드: 기온
+    var step = (hi - lo) > 30 ? 10 : 5;
+    for (var v = lo; v <= hi; v += step) {
+      var yy = yT(v);
+      s.push('<line x1="' + ML + '" x2="' + (W - MR) + '" y1="' + yy.toFixed(1) + '" y2="' + yy.toFixed(1) + '" stroke="' + (v === 0 ? '#9fb7d1' : '#e3ecf6') + '" stroke-width="' + (v === 0 ? 1.3 : 1) + '"/>');
+      s.push('<text x="' + (ML - 6) + '" y="' + (yy + 3.5).toFixed(1) + '" text-anchor="end" font-size="10" fill="#6b7f96">' + v + '°</text>');
+    }
+    s.push('<text x="' + (ML + 4) + '" y="' + (topY + 12) + '" font-size="10.5" font-weight="700" fill="#3b5570">기온 °C</text>');
+
+    // 그리드: 확률
+    [0, 25, 50, 75, 100].forEach(function (p) {
+      var yp = yP(p);
+      s.push('<line x1="' + ML + '" x2="' + (W - MR) + '" y1="' + yp.toFixed(1) + '" y2="' + yp.toFixed(1) + '" stroke="#e3ecf6" stroke-width="1"/>');
+      s.push('<text x="' + (ML - 6) + '" y="' + (yp + 3.5).toFixed(1) + '" text-anchor="end" font-size="10" fill="#6b7f96">' + p + '%</text>');
+    });
+    s.push('<line x1="' + ML + '" x2="' + (W - MR) + '" y1="' + yP(50) + '" y2="' + yP(50) + '" stroke="' + C.bar + '" stroke-width="1.3" stroke-dasharray="6 4"/>');
+    s.push('<text x="' + (W - MR - 4) + '" y="' + (yP(50) - 4) + '" text-anchor="end" font-size="9.5" font-weight="700" fill="#b45309">주의 50%</text>');
+    s.push('<text x="' + (ML + 4) + '" y="' + (botY - 8) + '" font-size="10.5" font-weight="700" fill="#3b5570">강풍 확률 %</text>');
+
+    // 비교 리조트 중앙값 라인
+    if (cmp.dates) {
+      var cTmin = dates.map(function (dt) { return cmpBy[dt] ? cmpBy[dt].tmin : null; });
+      var cTmax = dates.map(function (dt) { return cmpBy[dt] ? cmpBy[dt].tmax : null; });
+      s.push('<path d="' + pathFrom(cTmax, cx, yT) + '" fill="none" stroke="' + C.gfs + '" stroke-width="1.8" stroke-dasharray="4 3"/>');
+      s.push('<path d="' + pathFrom(cTmin, cx, yT) + '" fill="none" stroke="' + C.gfs + '" stroke-width="1.8" stroke-dasharray="4 3"/>');
+    }
+
+    // 일별 기온 범위
+    days.forEach(function (d, i) {
+      var x0 = cx(i);
+      if (d.tmin_min != null && d.tmax_max != null) {
+        s.push('<line x1="' + x0 + '" x2="' + x0 + '" y1="' + yT(d.tmin_min).toFixed(1) + '" y2="' + yT(d.tmax_max).toFixed(1) + '" stroke="#c3d4e6" stroke-width="2.6" stroke-linecap="round"/>');
+      }
+      if (d.tmax_med != null && d.tmin_med != null) {
+        var yTop = yT(d.tmax_med), yBot = yT(d.tmin_med);
+        var warm = d.tmax_med >= 3;
+        s.push('<rect x="' + (x0 - 9) + '" y="' + yTop.toFixed(1) + '" width="18" height="' + Math.max(yBot - yTop, 2).toFixed(1) + '" rx="5" fill="' + (warm ? '#fb923c' : '#60a5fa') + '" opacity=".9"/>');
+        s.push('<circle cx="' + x0 + '" cy="' + yTop.toFixed(1) + '" r="2.6" fill="#fff"/>');
+        s.push('<circle cx="' + x0 + '" cy="' + yBot.toFixed(1) + '" r="2.6" fill="#fff"/>');
+        if (d.date >= ch.trip_start && d.date <= ch.trip_end) {
+          s.push('<text x="' + x0 + '" y="' + (yTop - 5).toFixed(1) + '" text-anchor="middle" font-size="9.5" font-weight="800" fill="#b91c1c">' + fmtT1(d.tmax_med) + '</text>');
+          s.push('<text x="' + x0 + '" y="' + (yBot + 11).toFixed(1) + '" text-anchor="middle" font-size="9.5" font-weight="800" fill="#1d4ed8">' + fmtT1(d.tmin_med) + '</text>');
+        }
+      }
+    });
+
+    // 강풍 확률 막대 + 영상/비 선
+    days.forEach(function (d, i) {
+      var x0 = cx(i);
+      if (d.gust15_pct != null) {
+        var yb = yP(d.gust15_pct);
+        s.push('<rect x="' + (x0 - 8) + '" y="' + yb.toFixed(1) + '" width="16" height="' + Math.max(botY + botH - yb, 0).toFixed(1) + '" rx="3" fill="' + C.bar + '" opacity=".85"/>');
+        if (d.date >= ch.trip_start && d.date <= ch.trip_end) {
+          s.push('<text x="' + x0 + '" y="' + (yb - 4).toFixed(1) + '" text-anchor="middle" font-size="9" font-weight="800" fill="#92400e">' + d.gust15_pct + '%</text>');
+        }
+      }
+    });
+    s.push('<path d="' + pathFrom(days.map(function (d) { return d.warm3_pct; }), cx, yP) + '" fill="none" stroke="' + C.warm + '" stroke-width="1.8"/>');
+    s.push('<path d="' + pathFrom(days.map(function (d) { return d.rain_risk_pct; }), cx, yP) + '" fill="none" stroke="' + C.rain + '" stroke-width="1.8"/>');
+
+    // x축 라벨
+    s.push('<line x1="' + ML + '" x2="' + (W - MR) + '" y1="' + (botY + botH) + '" y2="' + (botY + botH) + '" stroke="#b7c9dc" stroke-width="1"/>');
+    dates.forEach(function (dt, i) {
+      var inTrip = dt >= ch.trip_start && dt <= ch.trip_end;
+      s.push('<text x="' + cx(i) + '" y="' + (botY + botH + 15) + '" text-anchor="middle" font-size="10" font-weight="' + (inTrip ? 800 : 600) + '" fill="' + (inTrip ? '#1d4ed8' : '#5a6b82') + '">' + monthDay(dt) + '</text>');
+      s.push('<text x="' + cx(i) + '" y="' + (botY + botH + 27) + '" text-anchor="middle" font-size="8.5" fill="' + (inTrip ? '#1d4ed8' : '#8aa0b6') + '">' + weekdayKo(dt) + '</text>');
+    });
+    s.push('</svg>');
+
+    container.innerHTML = s.join('');
+    if (legendEl) {
+      legendEl.innerHTML = legendHtml([
+        { color: '#60a5fa', label: (ch.resort_label || '') + ' 기온 범위(중앙값)' },
+        { color: C.gfs, dash: true, label: (cmp.label || '비교') + ' 중앙값' },
+        { color: C.bar, label: '돌풍 15m/s↑ 확률' },
+        { color: C.warm, label: '영상 3°C↑' },
+        { color: C.rain, label: '비 섞임 위험' }
+      ]);
+    }
+    container.dataset.scrollTo = String(Math.max(0, ML + tripStart * STEP - 16));
+  }
+
+  function drawCharts(data) {
+    data.tabs.forEach(function (t) {
+      var ch = t.chart;
+      if (!ch) return;
+      var cEl = document.getElementById('chart-' + t.id);
+      var lEl = document.getElementById('legend-' + t.id);
+      if (!cEl) return;
+      if (ch.type === 'hourly') drawHourlyChart(cEl, lEl, ch, t.id);
+      else drawDailyChart(cEl, lEl, ch, t);
+    });
+  }
+
+  // ---------------- 실시간 CCTV ----------------
+  var ypHls = null, ypCurrent = null, ypStarted = false;
+
+  function renderCctv(data) {
+    var c = data.cctv;
+    if (!c) return;
+    var el = document.getElementById('cctv');
+    el.hidden = false;
+    var yp = c.yongpyong, h1 = c.high1;
+    el.innerHTML =
+      '<div class="block-head"><h3>📹 실시간 스키장 CCTV</h3><span class="pill">공식 웹캠</span></div>' +
+      '<div class="cctv-grid">' +
+        '<div class="cctv-block">' +
+          '<div class="cctv-head"><h3>' + esc(yp.name) + '</h3><span class="live-badge">LIVE</span><span class="pill" id="yp-cam-label">HD 웹캠</span></div>' +
+          '<div class="cam-stage" id="yp-stage">' +
+            '<video id="yp-video" playsinline muted autoplay preload="none"></video>' +
+            '<div class="cam-status" id="yp-status">📺 스크롤하면 최신 웹캠이 재생됩니다</div>' +
+          '</div>' +
+          '<div class="cam-chips" id="yp-chips">' + yp.cams.map(function (cam, i) {
+            return '<button type="button" class="cam-chip' + (i === 0 ? ' active' : '') + '" data-url="' + esc(cam.url) + '" data-name="' + esc(cam.id + ' ' + cam.name) + '" data-idx="' + i + '"><b>' + esc(cam.id) + '</b>' + esc(cam.name) + '</button>';
+          }).join('') + '</div>' +
+          '<div class="cctv-foot"><a class="btn-link" href="' + esc(yp.page_url) + '" target="_blank" rel="noopener">공식 웹캠 페이지 ↗</a></div>' +
+        '</div>' +
+        '<div class="cctv-block">' +
+          '<div class="cctv-head"><h3>' + esc(h1.name) + '</h3><span class="pill">공식 웹캠 18곳</span></div>' +
+          '<p class="cctv-note">' + esc(h1.note || '') + '</p>' +
+          '<div class="cam-chips">' + h1.cams.map(function (cam) {
+            return '<a class="cam-chip' + (cam.warn ? ' warn' : '') + '" href="' + esc(cam.url) + '" target="_blank" rel="noopener" title="' + esc(cam.name + (cam.warn ? ' (확인 어려움)' : '')) + '"><b>' + esc(cam.id) + '</b>' + esc(cam.name) + '</a>';
+          }).join('') + '</div>' +
+          '<p class="cctv-note small">' + esc(h1.footnote || '') + '</p>' +
+          '<div class="cctv-foot"><a class="btn-link" href="' + esc(h1.page_url) + '" target="_blank" rel="noopener">공식 슬로프·웹캠 페이지 ↗</a></div>' +
+        '</div>' +
+      '</div>';
+
+    // 모나용평: HLS 스트림 (CORS 허용 확인됨 → 직접 재생)
+    var chips = el.querySelectorAll('#yp-chips .cam-chip');
+    Array.prototype.forEach.call(chips, function (btn) {
+      btn.addEventListener('click', function () {
+        if (ypCurrent && ypCurrent.url === btn.dataset.url && ypStarted) return;
+        ypCurrent = { url: btn.dataset.url, name: btn.dataset.name, idx: Number(btn.dataset.idx) };
+        Array.prototype.forEach.call(chips, function (b) { b.classList.toggle('active', b === btn); });
+        document.getElementById('yp-cam-label').textContent = ypCurrent.name;
+        loadYpCam(ypCurrent);
+      });
+    });
+
+    ypCurrent = { url: yp.cams[0].url, name: yp.cams[0].id + ' ' + yp.cams[0].name, idx: 0 };
+    document.getElementById('yp-cam-label').textContent = ypCurrent.name;
+
+    var stage = document.getElementById('yp-stage');
+    if ('IntersectionObserver' in window) {
+      var io = new IntersectionObserver(function (entries) {
+        entries.forEach(function (en) {
+          if (en.isIntersecting && !ypStarted) { ypStarted = true; loadYpCam(ypCurrent); }
+          var v = document.getElementById('yp-video');
+          if (!v) return;
+          if (!en.isIntersecting) { try { v.pause(); } catch (e) {} }
+          else if (ypStarted) { var p = v.play(); if (p && p.catch) p.catch(function () {}); }
+        });
+      }, { threshold: 0.25 });
+      io.observe(stage);
+    } else {
+      ypStarted = true; loadYpCam(ypCurrent);
+    }
+  }
+
+  function ypStatusError(msg, url) {
+    var st = document.getElementById('yp-status');
+    if (!st) return;
+    st.hidden = false;
+    st.innerHTML = '⚠️ ' + esc(msg) + '<br><a href="' + esc(url || 'https://www.yongpyong.co.kr/kor/guide/realTimeNews/ypResortWebcam.do') + '" target="_blank" rel="noopener">공식 웹캠 페이지에서 보기 ↗</a>';
+  }
+
+  function loadYpCam(cam) {
+    var video = document.getElementById('yp-video');
+    var st = document.getElementById('yp-status');
+    if (!video || !st) return;
+    st.hidden = false;
+    st.textContent = '📡 ' + cam.name + ' 연결 중…';
+
+    var HlsLib = window.Hls;
+    if (ypHls) { try { ypHls.destroy(); } catch (e) {} ypHls = null; }
+
+    if (HlsLib && HlsLib.isSupported && HlsLib.isSupported()) {
+      ypHls = new HlsLib({ maxBufferLength: 8, liveSyncDurationCount: 2 });
+      ypHls.loadSource(cam.url);
+      ypHls.attachMedia(video);
+      ypHls.on(HlsLib.Events.MANIFEST_PARSED, function () {
+        st.hidden = true;
+        var p = video.play(); if (p && p.catch) p.catch(function () {});
+      });
+      ypHls.on(HlsLib.Events.ERROR, function (_evt, data) {
+        if (data && data.fatal) {
+          if (data.type === HlsLib.ErrorTypes.NETWORK_ERROR) { try { ypHls.startLoad(); } catch (e) {} }
+          else { ypStatusError('스트림을 불러오지 못했어요.', null); }
+        }
+      });
+    } else if (video.canPlayType && video.canPlayType('application/vnd.apple.mpegurl')) {
+      video.src = cam.url;
+      video.addEventListener('loadedmetadata', function () { st.hidden = true; var p = video.play(); if (p && p.catch) p.catch(function () {}); }, { once: true });
+      video.addEventListener('error', function () { ypStatusError('스트림을 불러오지 못했어요.', null); }, { once: true });
+    } else {
+      ypStatusError('이 브라우저에서는 실시간 스트림을 바로 재생할 수 없어요.', null);
+    }
+  }
+
+  // ---------------- 푸터 ----------------
+  function renderFooter(data) {
+    var el = document.getElementById('footer');
+    var src = data.sources || {};
+    el.innerHTML =
+      '<div>데이터: <a href="' + esc(src.open_meteo_url) + '" target="_blank" rel="noopener">Open-Meteo</a> (ECMWF IFS 51앙상블 · GFS 31앙상블 · ERA5) · ' + mdLink(src.apple_attribution) + ' · <a href="' + esc(src.kma_outlook_url) + '" target="_blank" rel="noopener">기상청 1개월 전망</a></div>' +
+      '<div>자동 갱신: ' + (data.schedule && data.schedule.kst_times ? data.schedule.kst_times.join(' · ') : '') + ' KST (' + (data.schedule ? data.schedule.interval_hours : 6) + '시간마다) · 마지막 갱신 ' + fmtKst(data.generated_at_kst) + ' KST</div>' +
+      '<div>이 페이지에는 일정 날짜 · 숙소명 · 무료취소 마감일 · 날씨 정보만 담습니다.</div>';
+  }
+
+  // ---------------- 전체 렌더 ----------------
+  function renderAll(data) {
+    var badge = document.getElementById('updated-badge');
+    badge.textContent = '⏱ 마지막 갱신 ' + fmtKst(data.generated_at_kst) + ' KST';
+    var ageH = (Date.now() - Date.parse(data.generated_at_kst)) / 3600000;
+    if (isFinite(ageH) && ageH > 9) document.getElementById('stale-badge').hidden = false;
+
+    renderTabs(data);
+    var panels = document.getElementById('panels');
+    panels.innerHTML = '';
+    data.tabs.forEach(function (t) { panels.appendChild(renderPanel(t, data)); });
+    renderCctv(data);
+    renderFooter(data);
+    drawCharts(data);
+
+    var hash = (location.hash || '').replace('#', '');
+    var first = data.tabs.some(function (t) { return t.id === hash; }) ? hash : data.tabs[0].id;
+    selectTab(first, false);
+  }
+
+  function boot() {
+    var loading = document.getElementById('loading');
+    fetch('data/weather.json?t=' + Date.now(), { cache: 'no-store' })
+      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .then(function (data) {
+        loading.hidden = true;
+        renderAll(data);
+      })
+      .catch(function (e) {
+        loading.hidden = true;
+        var box = document.getElementById('error-box');
+        box.hidden = false;
+        box.innerHTML = '⚠️ 날씨 데이터를 불러오지 못했어요.<br><small>' + esc(e && e.message || e) + '</small><br><button class="btn-link" onclick="location.reload()">다시 시도</button>';
+      });
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+})();
+</script>
+</body>
+</html>

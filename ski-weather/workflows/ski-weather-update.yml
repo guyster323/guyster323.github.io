@@ -1,0 +1,44 @@
+name: ski-weather update
+
+# 하이원 · 모나용평 스키장 날씨 대시보드 데이터(data/weather.json) 자동 갱신
+# 6시간마다 (UTC 00/06/12/18시 = KST 09/15/21/03시) + 수동 실행(workflow_dispatch)
+
+on:
+  schedule:
+    - cron: '0 */6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ski-weather-update
+  cancel-in-progress: false
+
+jobs:
+  update-weather:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Update ski-weather data (Open-Meteo ECMWF/GFS ensemble + hourly)
+        run: python3 ski-weather/scripts/update_weather.py
+
+      - name: Commit and push if changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add ski-weather/data/weather.json
+          if git diff --cached --quiet; then
+            echo "No changes to ski-weather/data/weather.json"
+          else
+            git commit -m "chore(ski-weather): auto-update weather data ($(date -u +%Y-%m-%dT%H:%MZ))"
+            git push
+          fi
