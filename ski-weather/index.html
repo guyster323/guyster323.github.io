@@ -39,11 +39,11 @@ h1,h2,h3,p{margin:0}
 .tabs-wrap{position:sticky;top:0;z-index:40;background:rgba(240,246,252,.94);backdrop-filter:saturate(1.5) blur(10px);-webkit-backdrop-filter:saturate(1.5) blur(10px);border-bottom:1px solid var(--line);padding:7px 10px}
 .tabs{max-width:1080px;margin:0 auto;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 .tab{display:flex;flex-direction:column;gap:1px;padding:7px 6px;border-radius:14px;border:1.5px solid var(--line);background:#fff;cursor:pointer;text-align:left;min-width:0;transition:background .15s,border-color .15s,color .15s}
-.tab .tab-label{display:flex;align-items:center;gap:4px;font-size:.74rem;font-weight:800;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tab .tab-label{display:flex;align-items:center;gap:3px;font-size:.7rem;font-weight:800;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tab small{font-size:.6rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
 .tab.active{border-color:#1d4ed8;background:#1d4ed8;color:#fff;box-shadow:0 6px 16px rgba(29,78,216,.28)}
 .tab.active small{color:rgba(255,255,255,.85)}
-.dot{width:7px;height:7px;border-radius:50%;flex:0 0 auto;box-shadow:0 0 0 2px rgba(255,255,255,.55)}
+.dot{width:6px;height:6px;border-radius:50%;flex:0 0 auto;box-shadow:0 0 0 2px rgba(255,255,255,.55)}
 .dot-good{background:#22c55e}.dot-caution{background:#facc15}.dot-danger{background:#ef4444}
 
 /* ---------- 본문 ---------- */
@@ -232,9 +232,9 @@ button.cam-chip.active b{background:rgba(255,255,255,.25);color:#fff}
 }
 @media (max-width:380px){
   .tab{padding:6px 5px}
-  .tab .tab-label{font-size:.68rem;gap:3px}
-  .tab small{font-size:.55rem}
-  .dot{width:6px;height:6px}
+  .tab .tab-label{font-size:.64rem;gap:3px}
+  .tab small{font-size:.54rem}
+  .dot{width:5px;height:5px}
   .item-headline{font-size:.8rem}
   .item-detail{font-size:.58rem}
   .item-label{font-size:.6rem}
