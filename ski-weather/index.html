@@ -18,6 +18,7 @@
   --radius:18px; --shadow:0 10px 30px rgba(15,40,80,.08);
 }
 *{box-sizing:border-box}
+[hidden]{display:none !important}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Noto Sans KR","Malgun Gothic","Segoe UI",Roboto,sans-serif;
   background:linear-gradient(180deg,#e4effb 0%,#f3f7fc 320px,#f5f7fb 100%);color:var(--ink);line-height:1.45;-webkit-font-smoothing:antialiased}
@@ -107,7 +108,11 @@ main{max-width:1080px;margin:0 auto;padding:12px 12px 44px}
 .legend span{display:inline-flex;align-items:center}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px}
 .legend i.dash{background:none!important;border-top:2px dashed var(--c);height:0;border-radius:0;width:14px}
-.chart-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;scrollbar-width:thin;border-radius:12px;background:linear-gradient(180deg,#f8fbff,#f1f6fc);border:1px solid var(--line)}
+.chart-box{display:flex;border-radius:12px;background:linear-gradient(180deg,#f8fbff,#f1f6fc);border:1px solid var(--line);overflow:hidden}
+.chart-axis{position:relative;flex:0 0 42px;width:42px}
+.chart-axis span{position:absolute;right:3px;transform:translateY(-50%);font-size:9.5px;color:#6b7f96;font-variant-numeric:tabular-nums;white-space:nowrap;line-height:1}
+.chart-axis span.ax-title{right:auto;left:3px;font-weight:800;color:#3b5570;font-size:9px}
+.chart-scroll{flex:1;min-width:0;overflow-x:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;scrollbar-width:thin}
 .chart-scroll svg{display:block}
 .chart-scroll::-webkit-scrollbar{height:6px}
 .chart-scroll::-webkit-scrollbar-thumb{background:#c4d6ea;border-radius:3px}
@@ -408,7 +413,10 @@ button.cam-chip.active b{background:rgba(255,255,255,.25);color:#fff}
     return '<div class="block">' +
       '<div class="block-head"><h3>📈 ' + esc(ch.title) + '</h3><span class="scroll-hint">← 좌우로 밀어서 보기 →</span></div>' +
       '<div class="legend" id="legend-' + tab.id + '"></div>' +
-      '<div class="chart-scroll" id="chart-' + tab.id + '" tabindex="0" aria-label="' + esc(ch.title) + '"></div>' +
+      '<div class="chart-box">' +
+        '<div class="chart-axis" id="axis-' + tab.id + '" aria-hidden="true"></div>' +
+        '<div class="chart-scroll" id="chart-' + tab.id + '" tabindex="0" aria-label="' + esc(ch.title) + '"></div>' +
+      '</div>' +
       '</div>';
   }
 
@@ -426,7 +434,7 @@ button.cam-chip.active b{background:rgba(255,255,255,.25);color:#fff}
           '<div class="aw-wd">' + weekdayKo(d.date) + '</div>' +
           '<div class="aw-date">' + monthDay(d.date) + '</div>' +
           '<div class="aw-ico" title="' + esc(d.condition) + '">' + condEmoji(d.condition) + '</div>' +
-          '<div class="aw-temp"><b>' + d.high_c + '°</b><span>' + d.low_c + '°</span></div>' +
+          '<div class="aw-temp" title="최고 / 최저"><b>' + d.high_c + '°</b><span> / ' + d.low_c + '°</span></div>' +
           '<div class="aw-pop">💧' + d.precipitation_chance + '%</div></div>';
       }).join('') + '</div>' +
       '<p class="attrib">' + mdLink(aw.attribution || data.sources.apple_attribution) + ' · 기준 ' + fmtKst(aw.fetched_at_kst) + ' KST</p>' +
@@ -576,17 +584,23 @@ button.cam-chip.active b{background:rgba(255,255,255,.25);color:#fff}
     return d.trim();
   }
 
+  function axisHtml(items) {
+    return items.map(function (it) {
+      return '<span' + (it.cls ? ' class="' + it.cls + '"' : '') + ' style="top:' + it.y.toFixed(1) + 'px">' + it.text + '</span>';
+    }).join('');
+  }
+
   function drawHourlyChart(container, legendEl, ch, uid) {
     var times = ch.times, n = times.length;
-    var H = 16, ML = 42, MR = 14, W = ML + n * H + MR;
+    var H = 16, ML = 8, MR = 14, W = ML + n * H + MR;
     var topY = 24, topH = 140, botY = topY + topH + 40, botH = 100, Ht = botY + botH + 36;
     var series = ch.series || [];
 
     var allT = [], allG = [];
     series.forEach(function (s) {
       (s.temp || []).forEach(function (v) { if (v != null) allT.push(v); });
-      (s.gust || []).forEach(function (v) { if (v != null) { allG.push(v); } });
-      (s.wind || []).forEach(function (v) { if (v != null) { allG.push(v); } });
+      (s.gust || []).forEach(function (v) { if (v != null) allG.push(v); });
+      (s.wind || []).forEach(function (v) { if (v != null) allG.push(v); });
     });
     if (!allT.length) { container.innerHTML = '<p class="empty-note">차트 데이터 없음</p>'; return; }
 
@@ -599,6 +613,10 @@ button.cam-chip.active b{background:rgba(255,255,255,.25);color:#fff}
     function yT(v) { return topY + (thi - v) / (thi - tlo) * topH; }
     function yW(v) { return botY + botH - v / ghi * botH; }
 
+    var axis = [
+      { y: topY - 11, text: '기온 °C', cls: 'ax-title' },
+      { y: botY - 11, text: '바람 m/s', cls: 'ax-title' }
+    ];
     var s = [];
     s.push('<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + Ht + '" viewBox="0 0 ' + W + ' ' + Ht + '" role="img" aria-label="시간대별 기온과 돌풍 차트">');
     s.push('<defs>' +
@@ -606,29 +624,22 @@ button.cam-chip.active b{background:rgba(255,255,255,.25);color:#fff}
       '<linearGradient id="gg-' + uid + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + C.gust + '" stop-opacity=".20"/><stop offset="1" stop-color="' + C.gust + '" stop-opacity="0"/></linearGradient>' +
       '</defs>');
 
-    // 그리드: 기온
     var step = (thi - tlo) > 30 ? 10 : 5;
     for (var v = tlo; v <= thi; v += step) {
       var yy = yT(v);
       s.push('<line x1="' + ML + '" x2="' + (W - MR) + '" y1="' + yy.toFixed(1) + '" y2="' + yy.toFixed(1) + '" stroke="' + (v === 0 ? '#9fb7d1' : '#e3ecf6') + '" stroke-width="' + (v === 0 ? 1.3 : 1) + '"/>');
-      s.push('<text x="' + (ML - 6) + '" y="' + (yy + 3.5).toFixed(1) + '" text-anchor="end" font-size="10" fill="#6b7f96">' + v + '°</text>');
+      axis.push({ y: yy, text: v + '°' });
     }
-    s.push('<text x="' + (ML + 4) + '" y="' + (topY - 8) + '" font-size="10.5" font-weight="700" fill="#3b5570">기온 °C</text>');
-
-    // 그리드: 바람
     for (var w = 0; w <= ghi; w += 5) {
       var yw = yW(w);
       s.push('<line x1="' + ML + '" x2="' + (W - MR) + '" y1="' + yw.toFixed(1) + '" y2="' + yw.toFixed(1) + '" stroke="#e3ecf6" stroke-width="1"/>');
-      if (w % 10 === 0) s.push('<text x="' + (ML - 6) + '" y="' + (yw + 3.5).toFixed(1) + '" text-anchor="end" font-size="10" fill="#6b7f96">' + w + '</text>');
+      if (w % 10 === 0) axis.push({ y: yw, text: String(w) });
     }
-    s.push('<text x="' + (ML + 4) + '" y="' + (botY - 8) + '" font-size="10.5" font-weight="700" fill="#3b5570">바람 m/s</text>');
 
-    // 날짜 경계 + 라벨
     for (var i = 0; i < n; i++) {
       if (times[i].slice(11, 16) !== '00:00') continue;
       var xb = ML + i * H;
       s.push('<line x1="' + xb + '" x2="' + xb + '" y1="' + topY + '" y2="' + (botY + botH) + '" stroke="#cfdded" stroke-width="1"/>');
-      // 다음 자정 또는 끝까지의 중심
       var j = i + 1; while (j < n && times[j].slice(11, 16) !== '00:00') j++;
       var cx = ML + ((i + j) / 2) * H;
       s.push('<text x="' + cx.toFixed(1) + '" y="' + (botY + botH + 16) + '" text-anchor="middle" font-size="11" font-weight="800" fill="#2b4560">' + dateLabel(times[i].slice(0, 10)) + '</text>');
@@ -637,7 +648,6 @@ button.cam-chip.active b{background:rgba(255,255,255,.25);color:#fff}
     }
     s.push('<line x1="' + ML + '" x2="' + (W - MR) + '" y1="' + (botY + botH) + '" y2="' + (botY + botH) + '" stroke="#b7c9dc" stroke-width="1"/>');
 
-    // 기온선
     var base = series.filter(function (a) { return a.id === 'base'; })[0];
     var peak = series.filter(function (a) { return a.id === 'peak'; })[0];
     var gfs = series.filter(function (a) { return a.id === 'base_gfs'; })[0];
@@ -649,7 +659,6 @@ button.cam-chip.active b{background:rgba(255,255,255,.25);color:#fff}
     if (peak) s.push('<path d="' + pathFrom(peak.temp, x, yT) + '" fill="none" stroke="' + C.peak + '" stroke-width="2" stroke-linejoin="round"/>');
     if (gfs) s.push('<path d="' + pathFrom(gfs.temp, x, yT) + '" fill="none" stroke="' + C.gfs + '" stroke-width="1.7" stroke-dasharray="5 4"/>');
 
-    // 돌풍 기준선
     if (ghi >= 15) {
       s.push('<line x1="' + ML + '" x2="' + (W - MR) + '" y1="' + yW(15) + '" y2="' + yW(15) + '" stroke="' + C.thresh + '" stroke-width="1.3" stroke-dasharray="6 4"/>');
       s.push('<text x="' + (W - MR - 4) + '" y="' + (yW(15) - 4) + '" text-anchor="end" font-size="9.5" font-weight="700" fill="' + C.thresh + '">돌풍 15m/s (운휴 변수)</text>');
@@ -659,14 +668,12 @@ button.cam-chip.active b{background:rgba(255,255,255,.25);color:#fff}
       s.push('<text x="' + (W - MR - 4) + '" y="' + (yW(20) - 4) + '" text-anchor="end" font-size="9" font-weight="700" fill="' + C.thresh + '" opacity=".85">20m/s</text>');
     }
 
-    // 바람선
     if (base) {
       var dG = pathFrom(base.gust, x, yW);
       s.push('<path d="' + dG + ' L' + x(n - 1) + ' ' + (botY + botH) + ' L' + x(0) + ' ' + (botY + botH) + ' Z" fill="url(#gg-' + uid + ')"/>');
       s.push('<path d="' + dG + '" fill="none" stroke="' + C.gust + '" stroke-width="2.3" stroke-linejoin="round"/>');
       s.push('<path d="' + pathFrom(base.wind, x, yW) + '" fill="none" stroke="' + C.wind + '" stroke-width="1.8" stroke-linejoin="round"/>');
-      // 최대 돌풍 마커
-      var mi = 0; base.gust.forEach(function (v, k) { if (v != null && v > base.gust[mi]) mi = k; });
+      var mi = 0; base.gust.forEach(function (v2, k) { if (v2 != null && v2 > base.gust[mi]) mi = k; });
       var mv = base.gust[mi];
       if (mv != null && mv >= 10) {
         var mx = x(mi), my = yW(mv);
@@ -679,6 +686,8 @@ button.cam-chip.active b{background:rgba(255,255,255,.25);color:#fff}
     s.push('</svg>');
 
     container.innerHTML = s.join('');
+    var axisEl = document.getElementById('axis-' + uid);
+    if (axisEl) { axisEl.style.height = Ht + 'px'; axisEl.innerHTML = axisHtml(axis); }
     if (legendEl) {
       var items = [];
       if (base) { items.push({ color: C.base, label: '베이스 기온' }, { color: C.gust, label: '베이스 돌풍' }, { color: C.wind, label: '베이스 풍속' }); }
@@ -693,7 +702,8 @@ button.cam-chip.active b{background:rgba(255,255,255,.25);color:#fff}
   function drawDailyChart(container, legendEl, ch, tab) {
     var dates = ch.dates || [], days = ch.days || [], n = dates.length;
     if (!n) { container.innerHTML = '<p class="empty-note">차트 데이터 없음</p>'; return; }
-    var STEP = 50, ML = 42, MR = 14, W = ML + n * STEP + MR;
+    var uid = tab.id;
+    var STEP = 50, ML = 8, MR = 14, W = ML + n * STEP + MR;
     var topY = 24, topH = 150, botY = topY + topH + 38, botH = 90, Ht = botY + botH + 42;
 
     var lo = Infinity, hi = -Infinity;
@@ -712,10 +722,13 @@ button.cam-chip.active b{background:rgba(255,255,255,.25);color:#fff}
     var cmpBy = {};
     if (cmp.dates) cmp.dates.forEach(function (dt, k) { cmpBy[dt] = { tmin: cmp.tmin_med[k], tmax: cmp.tmax_med[k] }; });
 
+    var axis = [
+      { y: topY + 11, text: '기온 °C', cls: 'ax-title' },
+      { y: botY - 11, text: '강풍 %', cls: 'ax-title' }
+    ];
     var s = [];
     s.push('<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + Ht + '" viewBox="0 0 ' + W + ' ' + Ht + '" role="img" aria-label="일별 기온 범위와 강풍 확률 차트">');
 
-    // 여행 기간 밴드
     var tripStart = -1;
     dates.forEach(function (dt, i) {
       if (dt >= ch.trip_start && dt <= ch.trip_end) {
@@ -725,26 +738,21 @@ button.cam-chip.active b{background:rgba(255,255,255,.25);color:#fff}
     });
     if (tripStart >= 0) s.push('<text x="' + (ML + tripStart * STEP + 4) + '" y="' + (topY - 12) + '" font-size="10" font-weight="800" fill="#1d4ed8">▼ 여행 1/10~13</text>');
 
-    // 그리드: 기온
     var step = (hi - lo) > 30 ? 10 : 5;
     for (var v = lo; v <= hi; v += step) {
       var yy = yT(v);
       s.push('<line x1="' + ML + '" x2="' + (W - MR) + '" y1="' + yy.toFixed(1) + '" y2="' + yy.toFixed(1) + '" stroke="' + (v === 0 ? '#9fb7d1' : '#e3ecf6') + '" stroke-width="' + (v === 0 ? 1.3 : 1) + '"/>');
-      s.push('<text x="' + (ML - 6) + '" y="' + (yy + 3.5).toFixed(1) + '" text-anchor="end" font-size="10" fill="#6b7f96">' + v + '°</text>');
+      axis.push({ y: yy, text: v + '°' });
     }
-    s.push('<text x="' + (ML + 4) + '" y="' + (topY + 12) + '" font-size="10.5" font-weight="700" fill="#3b5570">기온 °C</text>');
 
-    // 그리드: 확률
     [0, 25, 50, 75, 100].forEach(function (p) {
       var yp = yP(p);
       s.push('<line x1="' + ML + '" x2="' + (W - MR) + '" y1="' + yp.toFixed(1) + '" y2="' + yp.toFixed(1) + '" stroke="#e3ecf6" stroke-width="1"/>');
-      s.push('<text x="' + (ML - 6) + '" y="' + (yp + 3.5).toFixed(1) + '" text-anchor="end" font-size="10" fill="#6b7f96">' + p + '%</text>');
+      axis.push({ y: yp, text: p + '%' });
     });
     s.push('<line x1="' + ML + '" x2="' + (W - MR) + '" y1="' + yP(50) + '" y2="' + yP(50) + '" stroke="' + C.bar + '" stroke-width="1.3" stroke-dasharray="6 4"/>');
     s.push('<text x="' + (W - MR - 4) + '" y="' + (yP(50) - 4) + '" text-anchor="end" font-size="9.5" font-weight="700" fill="#b45309">주의 50%</text>');
-    s.push('<text x="' + (ML + 4) + '" y="' + (botY - 8) + '" font-size="10.5" font-weight="700" fill="#3b5570">강풍 확률 %</text>');
 
-    // 비교 리조트 중앙값 라인
     if (cmp.dates) {
       var cTmin = dates.map(function (dt) { return cmpBy[dt] ? cmpBy[dt].tmin : null; });
       var cTmax = dates.map(function (dt) { return cmpBy[dt] ? cmpBy[dt].tmax : null; });
@@ -752,7 +760,6 @@ button.cam-chip.active b{background:rgba(255,255,255,.25);color:#fff}
       s.push('<path d="' + pathFrom(cTmin, cx, yT) + '" fill="none" stroke="' + C.gfs + '" stroke-width="1.8" stroke-dasharray="4 3"/>');
     }
 
-    // 일별 기온 범위
     days.forEach(function (d, i) {
       var x0 = cx(i);
       if (d.tmin_min != null && d.tmax_max != null) {
@@ -771,7 +778,6 @@ button.cam-chip.active b{background:rgba(255,255,255,.25);color:#fff}
       }
     });
 
-    // 강풍 확률 막대 + 영상/비 선
     days.forEach(function (d, i) {
       var x0 = cx(i);
       if (d.gust15_pct != null) {
@@ -785,7 +791,6 @@ button.cam-chip.active b{background:rgba(255,255,255,.25);color:#fff}
     s.push('<path d="' + pathFrom(days.map(function (d) { return d.warm3_pct; }), cx, yP) + '" fill="none" stroke="' + C.warm + '" stroke-width="1.8"/>');
     s.push('<path d="' + pathFrom(days.map(function (d) { return d.rain_risk_pct; }), cx, yP) + '" fill="none" stroke="' + C.rain + '" stroke-width="1.8"/>');
 
-    // x축 라벨
     s.push('<line x1="' + ML + '" x2="' + (W - MR) + '" y1="' + (botY + botH) + '" y2="' + (botY + botH) + '" stroke="#b7c9dc" stroke-width="1"/>');
     dates.forEach(function (dt, i) {
       var inTrip = dt >= ch.trip_start && dt <= ch.trip_end;
@@ -795,6 +800,8 @@ button.cam-chip.active b{background:rgba(255,255,255,.25);color:#fff}
     s.push('</svg>');
 
     container.innerHTML = s.join('');
+    var axisEl = document.getElementById('axis-' + uid);
+    if (axisEl) { axisEl.style.height = Ht + 'px'; axisEl.innerHTML = axisHtml(axis); }
     if (legendEl) {
       legendEl.innerHTML = legendHtml([
         { color: '#60a5fa', label: (ch.resort_label || '') + ' 기온 범위(중앙값)' },
@@ -804,7 +811,7 @@ button.cam-chip.active b{background:rgba(255,255,255,.25);color:#fff}
         { color: C.rain, label: '비 섞임 위험' }
       ]);
     }
-    container.dataset.scrollTo = String(Math.max(0, ML + tripStart * STEP - 16));
+    container.dataset.scrollTo = String(Math.max(0, ML + Math.max(tripStart, 0) * STEP - 16));
   }
 
   function drawCharts(data) {
