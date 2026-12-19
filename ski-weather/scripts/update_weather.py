@@ -582,7 +582,7 @@ def build_dec_tab(ensemble, hourly, apple_exists, now_kst, errors):
     tab = {
         "id": "dec-high1",
         "tab_label": "12/27~30 하이원",
-        "tab_sub": "메이힐스 · 취소 ~12/23",
+        "tab_sub": "메이힐스·취소 ~12/23",
         "resort": "high1",
         "banner": "assets/banner-high1.jpg",
         "banner_alt": "눈 덮인 설산과 슬로프, 곤돌라가 보이는 겨울 스키장 전경",
@@ -677,7 +677,7 @@ def build_jan_tab(which, jan_shared, hi_series, yp_series, gfs_hi, gfs_yp, ensem
         other_series = yp_series
         other_label = "모나용평"
         clim_locs = [clim["high1_base"], clim["high1_peak"]]
-        tab_id, tab_label, tab_sub = "jan-high1", "1/10~13 하이원", "힐콘도 · 취소 ~1/2·3"
+        tab_id, tab_label, tab_sub = "jan-high1", "1/10~13 하이원", "힐콘도·취소 ~1/2·3"
         stay, cancel = "힐콘도", "무료취소 ~1/2 · 1/3"
         banner, banner_alt = "assets/banner-high1.jpg", "눈 덮인 설산과 슬로프, 곤돌라가 보이는 겨울 스키장 전경"
         title = "하이원"
@@ -690,7 +690,7 @@ def build_jan_tab(which, jan_shared, hi_series, yp_series, gfs_hi, gfs_yp, ensem
         other_series = hi_series
         other_label = "하이원"
         clim_locs = [clim["yongpyong"]]
-        tab_id, tab_label, tab_sub = "jan-yongpyong", "1/10~13 모나용평", "그린피아 · 취소 ~1/4"
+        tab_id, tab_label, tab_sub = "jan-yongpyong", "1/10~13 모나용평", "그린피아·취소 ~1/4"
         stay, cancel = "그린피아", "무료취소 ~1/4"
         banner, banner_alt = "assets/banner-yongpyong.jpg", "운해 위로 해가 떠오르는 설산과 스키 슬로프 전경"
         title = "모나용평"
