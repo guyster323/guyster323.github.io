@@ -595,7 +595,7 @@ details.x6-details[open] summary::before{content:'▾ '}
     (lod.ranked || []).forEach(function (it) { lodByResort[it.resort_key] = it; });
     var top3 = (lod.ranked || []).filter(function (it) { return it.show_price; }).sort(function (a, b) { return a.rank - b.rank; });
     var out = '<div class="block" id="x6-compare">';
-    out += '<div class="block-head"><h3>🏂 ' + esc(x.title) + ' <small>' + esc(x.subtitle || '') + '</small></h3><span class="pill">' + esc(x.period.hours) + ' · 6곳</span></div>';
+    out += '<div class="block-head"><h3>' + esc(x.title) + ' <small>' + esc(x.subtitle || '') + '</small></h3><span class="pill">' + esc(x.period.hours) + ' · 6곳</span></div>';
     out += '<p class="x6-intro">하이원 한파 대비 숙소 변경 검토용 요약 — 6개 스키장 12/27~30 주간(09:00~17:00 KST) 날씨와 스키장 내 리조트 4인 기준 3박 숙박 최저가(즉시 예매 가능 상위 3곳)입니다. 날씨는 6시간마다 자동 갱신, 숙소 가격은 기준 시점 값입니다.</p>';
 
     // ---- 상단 카드 6장 ----
