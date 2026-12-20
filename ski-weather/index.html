@@ -793,12 +793,13 @@ details.x6-details[open] summary::before{content:'▾ '}
       var priceMain = ok ? esc(it.price_total_label || '—') : '—';
       var priceSub = ok ? esc(it.product || '') : '3박 예약 불가';
       var statusPill = ok ? '<span class="lv-pill lv-good">예매가능</span>' : '<span class="lv-pill lv-danger">예약마감</span>';
+      var roomSub = esc(it.room || '') + (it.note ? ' · ' + esc(it.note) : '');
       out += '<tr class="' + (ok ? '' : 'row-flag') + '">' +
-        '<td class="cell-lead" data-label="숙소 · 객실">' + cell(badge + propHtml, esc(it.room || '')) + '</td>' +
+        '<td class="cell-lead" data-label="숙소 · 객실">' + cell(badge + propHtml, roomSub) + '</td>' +
         '<td data-label="3박 총액">' + cell(priceMain, priceSub) + '</td>' +
         '<td data-label="1박 환산">' + cell(ok ? esc(it.per_night_label || '—') : '—', '') + '</td>' +
         '<td data-label="취소 규정">' + cell(esc(it.cancel || '—'), '') + '</td>' +
-        '<td data-label="예매 상태"><span class="cell"><span class="v">' + statusPill + '</span><span class="s">' + esc(it.note || '') + '</span></span></td>' +
+        '<td data-label="예매 상태"><span class="cell"><span class="v">' + statusPill + '</span></span></td>' +
         '</tr>';
     });
     out += '</tbody></table></div>';
