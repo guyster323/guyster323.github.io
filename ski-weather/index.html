@@ -218,6 +218,9 @@ details.x6-details summary::-webkit-details-marker{display:none}
 details.x6-details summary::before{content:'▸ '}
 details.x6-details[open] summary::before{content:'▾ '}
 .lod-sum{font-size:.72rem;font-weight:700;color:#1e3a5f;margin:2px 0 6px;line-height:1.5}
+@media (min-width:760px){
+  #x6-compare .lod-table td.cell-lead:first-child .cell .v{white-space:nowrap}
+}
 @media (max-width:719px){
   .x6-top{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
@@ -604,8 +607,11 @@ details.x6-details[open] summary::before{content:'▾ '}
       var s = r.summary || {}, sig = r.signal || {}, li = lodByResort[r.key];
       var lodTxt = '—', lodNone = true, isRank1 = false;
       if (li) {
-        if (li.show_price) { lodTxt = '숙소 ' + li.rank + '순위 ' + li.price_total_label; lodNone = false; isRank1 = (li.rank === 1); }
-        else if (li.status === 'available') lodTxt = '숙소 ' + li.rank + '순위(미표시)';
+        if (li.show_price) {
+          var wan = (Math.round(li.price_total / 1000) / 10).toFixed(1).replace(/\.0$/, '') + '만원';
+          lodTxt = '숙소 ' + li.rank + '위 ' + wan; lodNone = false; isRank1 = (li.rank === 1);
+        }
+        else if (li.status === 'available') lodTxt = '숙소 ' + li.rank + '위(미표시)';
         else if (li.status === 'waitlist') lodTxt = '숙소 대기예약만';
         else lodTxt = '숙소 없음/매진';
       }
@@ -650,7 +656,7 @@ details.x6-details[open] summary::before{content:'▾ '}
       (r.days || []).forEach(function (d, idx) {
         var p = d.primary || {}, g = d.gfs || {};
         out += '<tr class="row-x6' + (d.signal !== 'good' ? ' row-flag' : '') + '">' +
-          '<td class="cell-lead" data-label="날짜 · 스키장">' + cell((idx === 0 ? dateLabel(d.date) + ' · ' : '') + esc(r.short), esc(r.region)) + '</td>' +
+          '<td class="cell-lead" data-label="날짜 · 스키장">' + cell(dateLabel(d.date) + ' · ' + esc(r.short), esc(r.region)) + '</td>' +
           '<td data-label="최저~최고">' + cell(fmtT1(p.tmin) + ' ~ ' + fmtT1(p.tmax), 'GFS ' + fmtT1(g.tmin) + ' ~ ' + fmtT1(g.tmax)) + '</td>' +
           '<td data-label="체감 최저">' + cell(fmtT1(p.feels_min), 'GFS ' + fmtT1(g.feels_min)) + '</td>' +
           '<td data-label="돌풍">' + cell(fmtMs(p.gust_max), 'GFS ' + fmtMs(g.gust_max)) + '</td>' +
@@ -667,7 +673,7 @@ details.x6-details[open] summary::before{content:'▾ '}
     if (top3.length) {
       out += '<p class="lod-sum">최저가 Top 3: ' + top3.map(function (t) { return esc(t.resort) + ' <b>' + esc(t.price_total_label) + '</b>'; }).join(' → ') + '</p>';
     }
-    out += '<div class="table-scroll"><table class="rtable"><thead><tr>' +
+    out += '<div class="table-scroll"><table class="rtable lod-table"><thead><tr>' +
       '<th>순위 · 스키장</th><th>리조트 · 객실</th><th>3박 총액<small>세금·봉사료 포함 표시가</small></th>' +
       '<th>1박 환산</th><th>취소 규정</th><th>조회처</th></tr></thead><tbody>';
     var ranked = (lod.ranked || []).slice().sort(function (a, b) {
