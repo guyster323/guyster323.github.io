@@ -1,6 +1,11 @@
 # ⛷️ 스키장 일정 기상 대시보드 (`ski-weather`)
 
-하이원 · 모나용평 스키 여행 일정을 위한 정적 날씨 대시보드입니다.
+하이원 · 모나용평 · 웰리힐리파크 스키 여행 일정을 위한 정적 날씨 대시보드입니다.
+
+- 첫 번째 탭(`dec-welli`): **12/27~30 웰리힐리파크 · 스위트B(3박)** — 웰리힐리 베이스(37.486, 128.248, 해발 573m) / 정상(37.480, 128.244, 해발 896m) 기준
+- 두 번째·세 번째 탭(`jan-high1`, `jan-yongpyong`): 1/10~13 하이원 · 모나용평
+- 배너: `assets/banner-welli.jpg` (웰리힐리), `assets/banner-high1.jpg`, `assets/banner-yongpyong.jpg`
+- 실시간 CCTV: 웰리힐리파크 공식 HLS 웹캠 6대(직접 재생) · 모나용평 공식 HLS 웹캠 7대(직접 재생) · 하이원 공식 웹캠 18곳(공식 창 링크)
 
 - 주소: <https://guyster323.github.io/ski-weather/>
 - 데이터: `data/weather.json` — Open-Meteo(ECMWF IFS 51앙상블 · GFS 31앙상블 · 시간별 예보), 최근 10년 ERA5 실측 기후, Apple Weather 10일 예보

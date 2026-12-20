@@ -5,10 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b2d55">
 <title>⛷️ 스키장 일정 기상 대시보드</title>
-<meta name="description" content="하이원·모나용평 스키 여행 일정의 시간대별 기온·돌풍, ECMWF·GFS 앙상블, 10년 실측 기후, 실시간 CCTV를 6시간마다 자동 갱신">
+<meta name="description" content="웰리힐리파크·하이원·모나용평 스키 여행 일정의 시간대별 기온·돌풍, ECMWF·GFS 앙상블, 10년 실측 기후, 실시간 CCTV를 6시간마다 자동 갱신">
 <meta property="og:title" content="⛷️ 스키장 일정 기상 대시보드">
-<meta property="og:description" content="하이원 · 모나용평 스키 여행 일정 날씨 대시보드">
-<meta property="og:image" content="https://guyster323.github.io/ski-weather/assets/banner-high1.jpg">
+<meta property="og:description" content="웰리힐리파크 · 하이원 · 모나용평 스키 여행 일정 날씨 대시보드">
+<meta property="og:image" content="https://guyster323.github.io/ski-weather/assets/banner-welli.jpg">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%9B%B7%EF%B8%8F%3C/text%3E%3C/svg%3E">
 <style>
 :root{
@@ -283,7 +283,7 @@ details.x6-details[open] summary::before{content:'▾ '}
   <div class="hero-in">
     <div>
       <h1>⛷️ 스키장 일정 기상 대시보드</h1>
-      <p class="hero-sub">하이원 · 모나용평 · ECMWF/GFS 앙상블 · 6시간 자동 갱신</p>
+      <p class="hero-sub">웰리힐리파크 · 하이원 · 모나용평 · ECMWF/GFS 앙상블 · 6시간 자동 갱신</p>
     </div>
     <div class="hero-badges">
       <span class="badge" id="updated-badge">⏱ 불러오는 중…</span>
@@ -422,7 +422,7 @@ details.x6-details[open] summary::before{content:'▾ '}
       '<h2 class="banner-title">' + esc(tab.title) + '<span class="banner-stay">' + esc(tab.stay) + '</span></h2>' +
       '<div class="banner-chips">' +
       '<span class="chip">📅 ' + dateLabel(tab.date_start) + '~' + dateLabel(tab.date_end) + '</span>' +
-      '<span class="chip chip-cancel">⏳ ' + esc(tab.cancel) + '</span>' +
+      (tab.cancel ? '<span class="chip chip-cancel">⏳ ' + esc(tab.cancel) + '</span>' : '') +
       '</div></div>' +
       '<div class="banner-signal">' + pikki(sig.level) +
       '<div class="banner-signal-text"><strong>' + esc(sig.label) + '</strong><span>' + esc(sig.text) + '</span></div></div>' +
@@ -464,7 +464,7 @@ details.x6-details[open] summary::before{content:'▾ '}
     var now = aw.now || {};
     var days = aw.days || [];
     return '<div class="block">' +
-      '<div class="block-head"><h3>🌤️ Apple Weather 10일 예보 <small>하이원 베이스 (37.206, 128.836)</small></h3>' +
+      '<div class="block-head"><h3>🌤️ Apple Weather 10일 예보 <small>' + esc(tab.apple_place || '') + '</small></h3>' +
       '<span class="pill">지금 ' + now.temperature_c + '°C · 체감 ' + now.feels_like_c + '°C · ' + condKo(now.condition) + '</span></div>' +
       '<div class="aw-strip">' + days.map(function (d) {
         var inTrip = d.date >= tab.date_start && d.date <= tab.date_end;
@@ -490,7 +490,7 @@ details.x6-details[open] summary::before{content:'▾ '}
   function decEnsembleHtml(tab) {
     var ens = tab.ensemble;
     if (!ens) return '';
-    var out = '<div class="block"><div class="block-head"><h3>📊 ' + esc(ens.title) + ' <small>베이스 793m vs 정상 1,132m</small></h3></div>';
+    var out = '<div class="block"><div class="block-head"><h3>📊 ' + esc(ens.title) + ' <small>' + esc(ens.models[0].locs[0].label) + ' ' + ens.models[0].locs[0].elevation_m + 'm vs ' + esc(ens.models[0].locs[1].label) + ' ' + ens.models[0].locs[1].elevation_m + 'm</small></h3></div>';
     ens.models.forEach(function (m) {
       var base = m.locs[0], peak = m.locs[1];
       var baseBy = {}, peakBy = {};
@@ -721,7 +721,7 @@ details.x6-details[open] summary::before{content:'▾ '}
     el.setAttribute('aria-labelledby', 'tab-' + tab.id);
     el.hidden = true;
     var html = bannerHtml(tab) + itemsHtml(tab) + highlightsHtml(tab) + chartBlockHtml(tab);
-    if (tab.id === 'dec-high1') {
+    if (tab.id === 'dec-welli') {
       html += x6CompareHtml(data) + appleBlockHtml(tab, data) + decEnsembleHtml(tab);
     } else {
       html += janSharedHtml(data);
@@ -993,108 +993,126 @@ details.x6-details[open] summary::before{content:'▾ '}
   }
 
   // ---------------- 실시간 CCTV ----------------
-  var ypHls = null, ypCurrent = null, ypStarted = false;
+  // 날씨 탭과 같은 순서: 웰리힐리파크(12/27~30) → 모나용평 → 하이원
+  var CCTV_ORDER = ['welli', 'yongpyong', 'high1'];
+  var hlsState = {};
 
   function renderCctv(data) {
     var c = data.cctv;
     if (!c) return;
     var el = document.getElementById('cctv');
     el.hidden = false;
-    var yp = c.yongpyong, h1 = c.high1;
-    el.innerHTML =
-      '<div class="block-head"><h3>📹 실시간 스키장 CCTV</h3><span class="pill">공식 웹캠</span></div>' +
-      '<div class="cctv-grid">' +
-        '<div class="cctv-block">' +
-          '<div class="cctv-head"><h3>' + esc(yp.name) + '</h3><span class="live-badge">LIVE</span><span class="pill" id="yp-cam-label">HD 웹캠</span></div>' +
-          '<div class="cam-stage" id="yp-stage">' +
-            '<video id="yp-video" playsinline muted autoplay preload="none"></video>' +
-            '<div class="cam-status" id="yp-status">📺 스크롤하면 최신 웹캠이 재생됩니다</div>' +
+    var keys = CCTV_ORDER.filter(function (k) { return !!c[k]; });
+    Object.keys(c).forEach(function (k) { if (keys.indexOf(k) < 0) keys.push(k); });
+    var blocks = keys.map(function (k) {
+      var r = c[k];
+      if (r.embeddable) {
+        return '<div class="cctv-block">' +
+          '<div class="cctv-head"><h3>' + esc(r.name) + '</h3><span class="live-badge">LIVE</span><span class="pill" id="cam-label-' + k + '">HD 웹캠</span></div>' +
+          '<div class="cam-stage" id="cam-stage-' + k + '">' +
+            '<video id="cam-video-' + k + '" playsinline muted autoplay preload="none"></video>' +
+            '<div class="cam-status" id="cam-status-' + k + '">📺 스크롤하면 최신 웹캠이 재생됩니다</div>' +
           '</div>' +
-          '<div class="cam-chips" id="yp-chips">' + yp.cams.map(function (cam, i) {
+          '<div class="cam-chips" id="cam-chips-' + k + '">' + r.cams.map(function (cam, i) {
             return '<button type="button" class="cam-chip' + (i === 0 ? ' active' : '') + '" data-url="' + esc(cam.url) + '" data-name="' + esc(cam.id + ' ' + cam.name) + '" data-idx="' + i + '"><b>' + esc(cam.id) + '</b>' + esc(cam.name) + '</button>';
           }).join('') + '</div>' +
-          '<div class="cctv-foot"><a class="btn-link" href="' + esc(yp.page_url) + '" target="_blank" rel="noopener">공식 웹캠 페이지 ↗</a></div>' +
-        '</div>' +
-        '<div class="cctv-block">' +
-          '<div class="cctv-head"><h3>' + esc(h1.name) + '</h3><span class="pill">공식 웹캠 18곳</span></div>' +
-          '<p class="cctv-note">' + esc(h1.note || '') + '</p>' +
-          '<div class="cam-chips">' + h1.cams.map(function (cam) {
-            return '<a class="cam-chip' + (cam.warn ? ' warn' : '') + '" href="' + esc(cam.url) + '" target="_blank" rel="noopener" title="' + esc(cam.name + (cam.warn ? ' (확인 어려움)' : '')) + '"><b>' + esc(cam.id) + '</b>' + esc(cam.name) + '</a>';
-          }).join('') + '</div>' +
-          '<p class="cctv-note small">' + esc(h1.footnote || '') + '</p>' +
-          '<div class="cctv-foot"><a class="btn-link" href="' + esc(h1.page_url) + '" target="_blank" rel="noopener">공식 슬로프·웹캠 페이지 ↗</a></div>' +
-        '</div>' +
+          (r.note ? '<p class="cctv-note small">' + esc(r.note) + '</p>' : '') +
+          '<div class="cctv-foot"><a class="btn-link" href="' + esc(r.page_url) + '" target="_blank" rel="noopener">' + esc(r.link_text || '공식 웹캠 페이지') + ' ↗</a></div>' +
+        '</div>';
+      }
+      return '<div class="cctv-block">' +
+        '<div class="cctv-head"><h3>' + esc(r.name) + '</h3>' + (r.cams ? '<span class="pill">공식 웹캠 ' + r.cams.length + '곳</span>' : '') + '</div>' +
+        (r.note ? '<p class="cctv-note">' + esc(r.note) + '</p>' : '') +
+        '<div class="cam-chips">' + (r.cams || []).map(function (cam) {
+          return '<a class="cam-chip' + (cam.warn ? ' warn' : '') + '" href="' + esc(cam.url) + '" target="_blank" rel="noopener" title="' + esc(cam.name + (cam.warn ? ' (확인 어려움)' : '')) + '"><b>' + esc(cam.id) + '</b>' + esc(cam.name) + '</a>';
+        }).join('') + '</div>' +
+        (r.footnote ? '<p class="cctv-note small">' + esc(r.footnote) + '</p>' : '') +
+        '<div class="cctv-foot"><a class="btn-link" href="' + esc(r.page_url) + '" target="_blank" rel="noopener">' + esc(r.link_text || '공식 웹캠 페이지') + ' ↗</a></div>' +
       '</div>';
+    }).join('');
+    el.innerHTML =
+      '<div class="block-head"><h3>📹 실시간 스키장 CCTV</h3><span class="pill">공식 웹캠</span></div>' +
+      '<div class="cctv-grid">' + blocks + '</div>';
 
-    // 모나용평: HLS 스트림 (CORS 허용 확인됨 → 직접 재생)
-    var chips = el.querySelectorAll('#yp-chips .cam-chip');
+    keys.forEach(function (k) {
+      if (c[k].embeddable) setupHlsBlock(k, c[k]);
+    });
+  }
+
+  // HLS 스트림 (웰리힐리파크·모나용평): CORS 허용 확인됨 → 직접 재생
+  function setupHlsBlock(key, r) {
+    var st = hlsState[key] = { hls: null, current: null, started: false };
+    var chips = document.querySelectorAll('#cam-chips-' + key + ' .cam-chip');
     Array.prototype.forEach.call(chips, function (btn) {
       btn.addEventListener('click', function () {
-        if (ypCurrent && ypCurrent.url === btn.dataset.url && ypStarted) return;
-        ypCurrent = { url: btn.dataset.url, name: btn.dataset.name, idx: Number(btn.dataset.idx) };
+        if (st.current && st.current.url === btn.dataset.url && st.started) return;
+        st.current = { url: btn.dataset.url, name: btn.dataset.name, idx: Number(btn.dataset.idx) };
         Array.prototype.forEach.call(chips, function (b) { b.classList.toggle('active', b === btn); });
-        document.getElementById('yp-cam-label').textContent = ypCurrent.name;
-        loadYpCam(ypCurrent);
+        var lbl = document.getElementById('cam-label-' + key);
+        if (lbl) lbl.textContent = st.current.name;
+        loadHlsCam(key, st.current, r.page_url);
       });
     });
 
-    ypCurrent = { url: yp.cams[0].url, name: yp.cams[0].id + ' ' + yp.cams[0].name, idx: 0 };
-    document.getElementById('yp-cam-label').textContent = ypCurrent.name;
+    st.current = { url: r.cams[0].url, name: r.cams[0].id + ' ' + r.cams[0].name, idx: 0 };
+    var labelEl = document.getElementById('cam-label-' + key);
+    if (labelEl) labelEl.textContent = st.current.name;
 
-    var stage = document.getElementById('yp-stage');
+    var stage = document.getElementById('cam-stage-' + key);
     if ('IntersectionObserver' in window) {
       var io = new IntersectionObserver(function (entries) {
         entries.forEach(function (en) {
-          if (en.isIntersecting && !ypStarted) { ypStarted = true; loadYpCam(ypCurrent); }
-          var v = document.getElementById('yp-video');
+          if (en.isIntersecting && !st.started) { st.started = true; loadHlsCam(key, st.current, r.page_url); }
+          var v = document.getElementById('cam-video-' + key);
           if (!v) return;
           if (!en.isIntersecting) { try { v.pause(); } catch (e) {} }
-          else if (ypStarted) { var p = v.play(); if (p && p.catch) p.catch(function () {}); }
+          else if (st.started) { var p = v.play(); if (p && p.catch) p.catch(function () {}); }
         });
       }, { threshold: 0.25 });
       io.observe(stage);
     } else {
-      ypStarted = true; loadYpCam(ypCurrent);
+      st.started = true; loadHlsCam(key, st.current, r.page_url);
     }
   }
 
-  function ypStatusError(msg, url) {
-    var st = document.getElementById('yp-status');
+  function camStatusError(key, msg, pageUrl) {
+    var st = document.getElementById('cam-status-' + key);
     if (!st) return;
     st.hidden = false;
-    st.innerHTML = '⚠️ ' + esc(msg) + '<br><a href="' + esc(url || 'https://www.yongpyong.co.kr/kor/guide/realTimeNews/ypResortWebcam.do') + '" target="_blank" rel="noopener">공식 웹캠 페이지에서 보기 ↗</a>';
+    st.innerHTML = '⚠️ ' + esc(msg) + (pageUrl ? '<br><a href="' + esc(pageUrl) + '" target="_blank" rel="noopener">공식 웹캠 페이지에서 보기 ↗</a>' : '');
   }
 
-  function loadYpCam(cam) {
-    var video = document.getElementById('yp-video');
-    var st = document.getElementById('yp-status');
-    if (!video || !st) return;
-    st.hidden = false;
-    st.textContent = '📡 ' + cam.name + ' 연결 중…';
+  function loadHlsCam(key, cam, pageUrl) {
+    var st = hlsState[key];
+    var video = document.getElementById('cam-video-' + key);
+    var stEl = document.getElementById('cam-status-' + key);
+    if (!st || !video || !stEl) return;
+    stEl.hidden = false;
+    stEl.textContent = '📡 ' + cam.name + ' 연결 중…';
 
     var HlsLib = window.Hls;
-    if (ypHls) { try { ypHls.destroy(); } catch (e) {} ypHls = null; }
+    if (st.hls) { try { st.hls.destroy(); } catch (e) {} st.hls = null; }
 
     if (HlsLib && HlsLib.isSupported && HlsLib.isSupported()) {
-      ypHls = new HlsLib({ maxBufferLength: 8, liveSyncDurationCount: 2 });
-      ypHls.loadSource(cam.url);
-      ypHls.attachMedia(video);
-      ypHls.on(HlsLib.Events.MANIFEST_PARSED, function () {
-        st.hidden = true;
+      st.hls = new HlsLib({ maxBufferLength: 8, liveSyncDurationCount: 2 });
+      st.hls.loadSource(cam.url);
+      st.hls.attachMedia(video);
+      st.hls.on(HlsLib.Events.MANIFEST_PARSED, function () {
+        stEl.hidden = true;
         var p = video.play(); if (p && p.catch) p.catch(function () {});
       });
-      ypHls.on(HlsLib.Events.ERROR, function (_evt, data) {
+      st.hls.on(HlsLib.Events.ERROR, function (_evt, data) {
         if (data && data.fatal) {
-          if (data.type === HlsLib.ErrorTypes.NETWORK_ERROR) { try { ypHls.startLoad(); } catch (e) {} }
-          else { ypStatusError('스트림을 불러오지 못했어요.', null); }
+          if (data.type === HlsLib.ErrorTypes.NETWORK_ERROR) { try { st.hls.startLoad(); } catch (e) {} }
+          else { camStatusError(key, '스트림을 불러오지 못했어요.', pageUrl); }
         }
       });
     } else if (video.canPlayType && video.canPlayType('application/vnd.apple.mpegurl')) {
       video.src = cam.url;
-      video.addEventListener('loadedmetadata', function () { st.hidden = true; var p = video.play(); if (p && p.catch) p.catch(function () {}); }, { once: true });
-      video.addEventListener('error', function () { ypStatusError('스트림을 불러오지 못했어요.', null); }, { once: true });
+      video.addEventListener('loadedmetadata', function () { stEl.hidden = true; var p = video.play(); if (p && p.catch) p.catch(function () {}); }, { once: true });
+      video.addEventListener('error', function () { camStatusError(key, '스트림을 불러오지 못했어요.', pageUrl); }, { once: true });
     } else {
-      ypStatusError('이 브라우저에서는 실시간 스트림을 바로 재생할 수 없어요.', null);
+      camStatusError(key, '이 브라우저에서는 실시간 스트림을 바로 재생할 수 없어요.', pageUrl);
     }
   }
 

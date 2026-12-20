@@ -4,8 +4,9 @@
 스키장 일정 기상 대시보드 - 데이터 갱신 스크립트 (schema v2)
 
 - Open-Meteo Ensemble API: ECMWF IFS 025(51개 앙상블) · GFS(31개 앙상블) 일별 예보
-  -> 하이원 베이스(37.206, 128.836) / 하이원 정상(37.185, 128.836) / 모나용평(37.643, 128.680)
+  -> 웰리힐리 베이스(37.486, 128.248) / 웰리힐리 정상(37.480, 128.244) / 하이원(37.206, 128.836) / 모나용평(37.643, 128.680)
 - Open-Meteo Forecast API: 12/27~30 구간 시간별 기온·풍속·돌풍·강수·적설 (ECMWF, GFS)
+- 첫 번째 탭(dec-welli): 12/27~30 웰리힐리파크 스위트B (베이스 573m · 정상 896m)
 - 최근 10년(2016~2025) 1/10~13 실측 기후 통계(ERA5)는 아래 상수에 고정 보관
 - `apple_weather` 블록은 건드리지 않고 기존 data/weather.json 값을 그대로 보존
 - 표준 라이브러리만 사용 · GitHub Actions(6시간마다)에서 실행
@@ -50,6 +51,9 @@ HOURLY_VARS = [
 ]
 
 LOCATIONS = {
+    # 12/27~30 웰리힐리파크 탭 (베이스는 브리프 좌표, 정상은 술이봉 정상광장 좌표 · 공식 해발 베이스 573m / 정상 896m)
+    "welli_base": {"label": "웰리힐리 베이스", "short": "베이스", "resort": "웰리힐리", "lat": 37.486, "lon": 128.248, "elevation_m": 573},
+    "welli_peak": {"label": "웰리힐리 정상", "short": "정상", "resort": "웰리힐리", "lat": 37.480, "lon": 128.244, "elevation_m": 896},
     "high1_base": {"label": "하이원 베이스", "short": "베이스", "resort": "하이원", "lat": 37.206, "lon": 128.836, "elevation_m": 793},
     "high1_peak": {"label": "하이원 정상", "short": "정상", "resort": "하이원", "lat": 37.185, "lon": 128.836, "elevation_m": 1132},
     "yongpyong": {"label": "모나용평", "short": "모나용평", "resort": "모나용평", "lat": 37.643, "lon": 128.680, "elevation_m": 763},
@@ -228,10 +232,25 @@ CLIMATOLOGY_10Y = {
     ],
 }
 
-# 공식 웹캠/CCTV (2026-12-19 확인)
+# 공식 웹캠/CCTV (2026-12-20 확인)
+# - 웰리힐리파크: https://live.wellihillipark.com/wellihillipark/_definst_/camNN.stream/playlist.m3u8 → HTTP 200, Access-Control-Allow-Origin: * (직접 재생 가능)
+#   공식 페이지(https://www.wellihillipark.com/home/customer/webcam)의 CAM 01~06 → 스트림 cam02~cam07
 # - 모나용평: https://live.yongpyong.co.kr/camXX/index.m3u8 → HTTP 200, Access-Control-Allow-Origin: * (직접 재생 가능)
 # - 하이원: http://59.30.12.195:1935/live/chN.stream/playlist.m3u8 (HTTP 전용 → HTTPS 페이지 직접 임베드 불가) → 공식 창 링크
 CCTV = {
+    "welli": {
+        "name": "웰리힐리파크",
+        "embeddable": True,
+        "page_url": "https://www.wellihillipark.com/home/customer/webcam",
+        "cams": [
+            {"id": "CAM 01", "name": "A2/B1 슬로프", "url": "https://live.wellihillipark.com/wellihillipark/_definst_/cam02.stream/playlist.m3u8"},
+            {"id": "CAM 02", "name": "광장 (베이스 광장)", "url": "https://live.wellihillipark.com/wellihillipark/_definst_/cam03.stream/playlist.m3u8"},
+            {"id": "CAM 03", "name": "슬로프전경 (B2·D1)", "url": "https://live.wellihillipark.com/wellihillipark/_definst_/cam04.stream/playlist.m3u8"},
+            {"id": "CAM 04", "name": "정상광장 (정상 광장)", "url": "https://live.wellihillipark.com/wellihillipark/_definst_/cam05.stream/playlist.m3u8"},
+            {"id": "CAM 05", "name": "고카트 패밀리 (D+·S2)", "url": "https://live.wellihillipark.com/wellihillipark/_definst_/cam06.stream/playlist.m3u8"},
+            {"id": "CAM 06", "name": "워터파크전경 (워터플래닛)", "url": "https://live.wellihillipark.com/wellihillipark/_definst_/cam07.stream/playlist.m3u8"},
+        ],
+    },
     "yongpyong": {
         "name": "모나용평",
         "embeddable": True,
@@ -251,6 +270,7 @@ CCTV = {
         "name": "하이원",
         "embeddable": False,
         "page_url": "https://www.high1.com/ski/slopeView.do?key=749&mode=g",
+        "link_text": "공식 슬로프·웹캠 페이지",
         "note": "공식 스트림이 HTTP 전용이라 HTTPS 페이지에 직접 띄울 수 없어요. 버튼을 누르면 공식 웹캠 창이 열립니다.",
         "footnote": "6번 아테나2번 · 9번 빅토리아 상단은 공식 페이지에서 '확인 어려움' 안내 중",
         "cams": [
@@ -836,10 +856,11 @@ def build_x6_compare(om, prev_x6, now_kst, errors):
 # 본문 구성
 # --------------------------------------------------------------------------
 def build_dec_tab(ensemble, hourly, apple_exists, now_kst, errors):
-    base_days = stats_for_dates(ensemble.get("high1_base", {}).get("daily"), TRIP_DEC_DATES)
-    peak_days = stats_for_dates(ensemble.get("high1_peak", {}).get("daily"), TRIP_DEC_DATES)
-    gfs_base = stats_for_dates(ensemble.get("high1_base_gfs", {}).get("daily"), TRIP_DEC_DATES)
-    gfs_peak = stats_for_dates(ensemble.get("high1_peak_gfs", {}).get("daily"), TRIP_DEC_DATES)
+    """첫 번째 탭: 12/27~30 웰리힐리파크 스위트B (베이스 37.486, 128.248 · 정상 37.480, 128.244)"""
+    base_days = stats_for_dates(ensemble.get("welli_base", {}).get("daily"), TRIP_DEC_DATES)
+    peak_days = stats_for_dates(ensemble.get("welli_peak", {}).get("daily"), TRIP_DEC_DATES)
+    gfs_base = stats_for_dates(ensemble.get("welli_base_gfs", {}).get("daily"), TRIP_DEC_DATES)
+    gfs_peak = stats_for_dates(ensemble.get("welli_peak_gfs", {}).get("daily"), TRIP_DEC_DATES)
 
     primary_base = base_days or gfs_base
     primary_peak = peak_days or gfs_peak
@@ -909,8 +930,8 @@ def build_dec_tab(ensemble, hourly, apple_exists, now_kst, errors):
     def model_block(model_id, name, members, base_stats, peak_stats):
         locs = []
         for loc_key, lbl, stats in (
-            ("high1_base", "베이스", base_stats),
-            ("high1_peak", "정상", peak_stats),
+            ("welli_base", "베이스", base_stats),
+            ("welli_peak", "정상", peak_stats),
         ):
             locs.append({
                 "key": loc_key,
@@ -930,15 +951,15 @@ def build_dec_tab(ensemble, hourly, apple_exists, now_kst, errors):
 
     # 시간대별 차트 (ECMWF 베이스·정상 + GFS 베이스)
     series = []
-    hb = hourly.get("high1_base_ecmwf")
-    hp = hourly.get("high1_peak_ecmwf")
-    hg = hourly.get("high1_base_gfs")
+    hb = hourly.get("welli_base_ecmwf")
+    hp = hourly.get("welli_peak_ecmwf")
+    hg = hourly.get("welli_base_gfs")
     if hb:
-        series.append({"id": "base", "label": "베이스 · ECMWF", "loc": "베이스 793m", **hb})
+        series.append({"id": "base", "label": "베이스 · ECMWF", "loc": "베이스 573m", **hb})
     if hp:
-        series.append({"id": "peak", "label": "정상 · ECMWF", "loc": "정상 1,132m", **hp})
+        series.append({"id": "peak", "label": "정상 · ECMWF", "loc": "정상 896m", **hp})
     if hg:
-        series.append({"id": "base_gfs", "label": "베이스 · GFS", "loc": "베이스 793m", **hg})
+        series.append({"id": "base_gfs", "label": "베이스 · GFS", "loc": "베이스 573m", **hg})
     chart = None
     if series and series[0].get("times"):
         chart = {
@@ -949,25 +970,25 @@ def build_dec_tab(ensemble, hourly, apple_exists, now_kst, errors):
         }
 
     tab = {
-        "id": "dec-high1",
-        "tab_label": "12/27~30 하이원",
-        "tab_sub": "메이힐스·취소 ~12/23",
-        "resort": "high1",
-        "banner": "assets/banner-high1.jpg",
-        "banner_alt": "눈 덮인 설산과 슬로프, 곤돌라가 보이는 겨울 스키장 전경",
+        "id": "dec-welli",
+        "tab_label": "12/27~30 웰리힐리",
+        "tab_sub": "스위트B · 3박",
+        "resort": "welli",
+        "banner": "assets/banner-welli.jpg",
+        "banner_alt": "눈 덮인 슬로프와 소나무 숲, 곤돌라와 정상 전망대가 보이는 웰리힐리파크 겨울 전경",
         "kicker": f"12/27(일) ~ 12/30(수) · 3박 4일",
-        "title": "하이원",
-        "stay": "메이힐스",
-        "cancel": "무료취소 ~12/23",
+        "title": "웰리힐리파크",
+        "stay": "스위트B",
         "date_start": TRIP_DEC_DATES[0],
         "date_end": TRIP_DEC_DATES[-1],
         "signal": signal,
         "items": items,
         "highlights": highlights,
-        "apple_key": "high1",
+        "apple_key": "welli",
+        "apple_place": "웰리힐리 베이스 (37.486, 128.248)",
         "chart": chart,
         "ensemble": ensemble_table,
-        "footnote": "확률 = 앙상블 멤버 중 조건 충족 비율 · 중앙값 = 멤버 값 중앙값 · 돌풍 15m/s=54km/h · 20m/s=72km/h",
+        "footnote": "확률 = 앙상블 멤버 중 조건 충족 비율 · 중앙값 = 멤버 값 중앙값 · 돌풍 15m/s=54km/h · 20m/s=72km/h · 웰리힐리파크 베이스 573m(37.486, 128.248) · 정상 896m(37.480, 128.244)",
         "primary_model": primary_model,
     }
     return tab
@@ -1162,14 +1183,15 @@ def main():
 
     errors = []
     ensemble = {}
-    # ECMWF: 14일까지, GFS: 35일까지
+    # ECMWF: 14일까지, GFS: 35일까지 (12/27~30 첫 탭은 웰리힐리, 1/10~13 탭은 하이원·모나용평 GFS)
     for loc_key, model, days, tag in (
-        ("high1_base", "ecmwf_ifs025", 14, "high1_base"),
-        ("high1_peak", "ecmwf_ifs025", 14, "high1_peak"),
+        ("welli_base", "ecmwf_ifs025", 14, "welli_base"),
+        ("welli_peak", "ecmwf_ifs025", 14, "welli_peak"),
+        ("welli_base", "gfs_seamless", 35, "welli_base_gfs"),
+        ("welli_peak", "gfs_seamless", 35, "welli_peak_gfs"),
         ("high1_base", "gfs_seamless", 35, "high1_base_gfs"),
         ("high1_peak", "gfs_seamless", 35, "high1_peak_gfs"),
         ("yongpyong", "gfs_seamless", 35, "yongpyong_gfs"),
-        ("yongpyong", "ecmwf_ifs025", 14, "yongpyong"),
     ):
         try:
             ensemble[tag] = fetch_ensemble(loc_key, model, days)
@@ -1178,15 +1200,15 @@ def main():
             print(f"[warn] {msg}", file=sys.stderr)
             errors.append(msg)
 
-    # 12/27~30 시간별 (ECMWF 베이스·정상, GFS 베이스)
+    # 12/27~30 시간별 (ECMWF 베이스·정상, GFS 베이스) — 웰리힐리파크
     hourly = {}
     today_kst = now_kst.date().isoformat()
     if today_kst <= TRIP_DEC_DATES[-1]:
         start = max(TRIP_DEC_DATES[0], today_kst)
         for loc_key, model, tag in (
-            ("high1_base", "ecmwf_ifs025", "high1_base_ecmwf"),
-            ("high1_peak", "ecmwf_ifs025", "high1_peak_ecmwf"),
-            ("high1_base", "gfs_seamless", "high1_base_gfs"),
+            ("welli_base", "ecmwf_ifs025", "welli_base_ecmwf"),
+            ("welli_peak", "ecmwf_ifs025", "welli_peak_ecmwf"),
+            ("welli_base", "gfs_seamless", "welli_base_gfs"),
         ):
             try:
                 resp = fetch_hourly(loc_key, model, start, TRIP_DEC_DATES[-1])
