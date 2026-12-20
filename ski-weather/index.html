@@ -185,6 +185,17 @@ button.cam-chip.active b{background:rgba(255,255,255,.25);color:#fff}
 .cctv-note.small{font-size:.62rem;margin-top:8px}
 .cctv-foot{margin-top:9px}
 .cctv .btn-link{margin-top:2px}
+/* 직접 임베드 불가 리조트(하이원): HTTPS 보안 안내 + 공식 웹캠 바로가기 카드 */
+.cam-ext{display:flex;gap:12px;align-items:flex-start;background:linear-gradient(135deg,#eff6ff 0%,#f8fbff 100%);border:1px solid #bfdbfe;border-radius:16px;padding:14px}
+.cam-ext-ico{flex:0 0 auto;width:44px;height:44px;border-radius:13px;background:#dbeafe;display:flex;align-items:center;justify-content:center;font-size:1.35rem;line-height:1}
+.cam-ext-body{min-width:0}
+.cam-ext-title{display:block;font-size:.86rem;font-weight:800;color:#1e3a8a;letter-spacing:-.01em;line-height:1.35;word-break:keep-all}
+.cam-ext-desc{font-size:.72rem;color:#334e6f;line-height:1.55;margin-top:4px;word-break:keep-all}
+.cam-ext-cta{display:inline-flex;align-items:center;gap:5px;margin-top:10px;padding:9px 14px;border-radius:12px;background:#1d4ed8;color:#fff;font-size:.78rem;font-weight:800;text-decoration:none;box-shadow:0 6px 14px rgba(29,78,216,.25);line-height:1.25}
+.cam-ext-cta:active{transform:translateY(1px)}
+.cam-ext-cams{margin-top:12px;padding-top:10px;border-top:1px dashed var(--line)}
+.cam-ext-cams-title{font-size:.72rem;font-weight:800;color:#1e3a5f;margin-bottom:7px}
+.cam-ext-cams-title small{font-size:.6rem;font-weight:600;color:var(--muted);margin-left:4px}
 
 /* ---------- 푸터 ---------- */
 .footer{margin-top:22px;font-size:.66rem;color:var(--muted);display:flex;flex-direction:column;gap:5px;text-align:center;padding:0 6px;line-height:1.5}
@@ -248,7 +259,8 @@ details.x6-details[open] summary::before{content:'▾ '}
   .block{padding:16px}
   .aw-strip{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:6px;overflow:visible}
   .aw-day{width:auto}
-  .cctv-grid{grid-template-columns:1.3fr 1fr}
+  .cctv-grid{justify-items:center}
+  .cctv-block{width:100%;max-width:860px}
 }
 @media (max-width:719px){
   .rtable thead{display:none}
@@ -402,6 +414,7 @@ details.x6-details[open] summary::before{content:'▾ '}
     });
     var panels = document.querySelectorAll('.panel');
     Array.prototype.forEach.call(panels, function (p) { p.hidden = p.id !== 'panel-' + id; });
+    selectCctv(id);
     if (push && history.replaceState) history.replaceState(null, '', '#' + id);
     var c = document.getElementById('chart-' + id);
     if (c && c.dataset.scrollTo && !c.dataset.scrolled) {
@@ -599,7 +612,7 @@ details.x6-details[open] summary::before{content:'▾ '}
     var top3 = (lod.ranked || []).filter(function (it) { return it.show_price; }).sort(function (a, b) { return a.rank - b.rank; });
     var out = '<div class="block" id="x6-compare">';
     out += '<div class="block-head"><h3>' + esc(x.title) + ' <small>' + esc(x.subtitle || '') + '</small></h3><span class="pill">' + esc(x.period.hours) + ' · 6곳</span></div>';
-    out += '<p class="x6-intro">하이원 한파 대비 숙소 변경 검토용 요약 — 6개 스키장 12/27~30 주간(09:00~17:00 KST) 날씨와 스키장 내 리조트 4인 기준 3박 숙박 최저가(즉시 예매 가능 상위 3곳)입니다. 날씨는 6시간마다 자동 갱신, 숙소 가격은 기준 시점 값입니다.</p>';
+    out += '<p class="x6-intro">6개 스키장 12/27~30 주간(09:00~17:00 KST) 날씨와 스키장 내 리조트 4인 기준 3박 숙박 최저가(즉시 예매 가능 상위 3곳)입니다. 날씨는 6시간마다 자동 갱신, 숙소 가격은 기준 시점 값입니다.</p>';
 
     // ---- 상단 카드 6장 ----
     out += '<div class="x6-top">';
@@ -993,21 +1006,31 @@ details.x6-details[open] summary::before{content:'▾ '}
   }
 
   // ---------------- 실시간 CCTV ----------------
-  // 날씨 탭과 같은 순서: 웰리힐리파크(12/27~30) → 모나용평 → 하이원
-  var CCTV_ORDER = ['welli', 'yongpyong', 'high1'];
+  // 선택한 탭에 해당하는 스키장 웹캠만 표시 (dec-welli → 웰리힐리 / jan-high1 → 하이원 / jan-yongpyong → 모나용평)
+  var CCTV_TAB_MAP = { 'dec-welli': 'welli', 'jan-high1': 'high1', 'jan-yongpyong': 'yongpyong' };
+  var cctvData = null;
+  var cctvActiveKey = null;
   var hlsState = {};
+
+  function cctvKeyForTab(tabId) {
+    var c = cctvData || {};
+    var want = CCTV_TAB_MAP[tabId];
+    if (want && c[want]) return want;
+    var keys = Object.keys(c);
+    return keys.length ? keys[0] : null;
+  }
 
   function renderCctv(data) {
     var c = data.cctv;
     if (!c) return;
+    cctvData = c;
     var el = document.getElementById('cctv');
     el.hidden = false;
-    var keys = CCTV_ORDER.filter(function (k) { return !!c[k]; });
-    Object.keys(c).forEach(function (k) { if (keys.indexOf(k) < 0) keys.push(k); });
+    var keys = Object.keys(c);
     var blocks = keys.map(function (k) {
       var r = c[k];
       if (r.embeddable) {
-        return '<div class="cctv-block">' +
+        return '<div class="cctv-block" id="cctv-block-' + k + '" data-cctv-key="' + k + '" hidden>' +
           '<div class="cctv-head"><h3>' + esc(r.name) + '</h3><span class="live-badge">LIVE</span><span class="pill" id="cam-label-' + k + '">HD 웹캠</span></div>' +
           '<div class="cam-stage" id="cam-stage-' + k + '">' +
             '<video id="cam-video-' + k + '" playsinline muted autoplay preload="none"></video>' +
@@ -1020,14 +1043,24 @@ details.x6-details[open] summary::before{content:'▾ '}
           '<div class="cctv-foot"><a class="btn-link" href="' + esc(r.page_url) + '" target="_blank" rel="noopener">' + esc(r.link_text || '공식 웹캠 페이지') + ' ↗</a></div>' +
         '</div>';
       }
-      return '<div class="cctv-block">' +
+      // 직접 임베드 불가(하이원 등): HTTPS 보안 정책 안내 + 공식 웹캠 바로가기 카드
+      return '<div class="cctv-block" id="cctv-block-' + k + '" data-cctv-key="' + k + '" hidden>' +
         '<div class="cctv-head"><h3>' + esc(r.name) + '</h3>' + (r.cams ? '<span class="pill">공식 웹캠 ' + r.cams.length + '곳</span>' : '') + '</div>' +
-        (r.note ? '<p class="cctv-note">' + esc(r.note) + '</p>' : '') +
-        '<div class="cam-chips">' + (r.cams || []).map(function (cam) {
-          return '<a class="cam-chip' + (cam.warn ? ' warn' : '') + '" href="' + esc(cam.url) + '" target="_blank" rel="noopener" title="' + esc(cam.name + (cam.warn ? ' (확인 어려움)' : '')) + '"><b>' + esc(cam.id) + '</b>' + esc(cam.name) + '</a>';
-        }).join('') + '</div>' +
+        '<div class="cam-ext">' +
+          '<div class="cam-ext-ico" aria-hidden="true">📡</div>' +
+          '<div class="cam-ext-body">' +
+            '<strong class="cam-ext-title">' + esc(r.notice_title || 'HTTPS 보안 정책상 외부 앱/공식 페이지에서만 재생 가능') + '</strong>' +
+            (r.note ? '<p class="cam-ext-desc">' + esc(r.note) + '</p>' : '') +
+            '<a class="cam-ext-cta" href="' + esc(r.page_url) + '" target="_blank" rel="noopener">📹 ' + esc(r.link_text || '공식 웹캠 페이지 열기') + ' ↗</a>' +
+          '</div>' +
+        '</div>' +
+        (r.cams && r.cams.length ? '<div class="cam-ext-cams">' +
+          '<div class="cam-ext-cams-title">📍 지점별 웹캠 바로 열기 <small>새 창에서 재생</small></div>' +
+          '<div class="cam-chips">' + r.cams.map(function (cam) {
+            return '<a class="cam-chip' + (cam.warn ? ' warn' : '') + '" href="' + esc(cam.url) + '" target="_blank" rel="noopener" title="' + esc(cam.name + (cam.warn ? ' (확인 어려움)' : '')) + '"><b>' + esc(cam.id) + '</b>' + esc(cam.name) + '</a>';
+          }).join('') + '</div>' +
+        '</div>' : '') +
         (r.footnote ? '<p class="cctv-note small">' + esc(r.footnote) + '</p>' : '') +
-        '<div class="cctv-foot"><a class="btn-link" href="' + esc(r.page_url) + '" target="_blank" rel="noopener">' + esc(r.link_text || '공식 웹캠 페이지') + ' ↗</a></div>' +
       '</div>';
     }).join('');
     el.innerHTML =
@@ -1039,14 +1072,54 @@ details.x6-details[open] summary::before{content:'▾ '}
     });
   }
 
+  function cctvStageVisible(key) {
+    var s = document.getElementById('cam-stage-' + key);
+    if (!s) return false;
+    var r = s.getBoundingClientRect();
+    var vh = window.innerHeight || document.documentElement.clientHeight || 0;
+    return r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < vh;
+  }
+
+  function selectCctv(tabId) {
+    if (!cctvData) return;
+    var key = cctvKeyForTab(tabId);
+    if (!key || key === cctvActiveKey) return;
+    if (cctvActiveKey) {
+      var pv = document.getElementById('cam-video-' + cctvActiveKey);
+      if (pv) { try { pv.pause(); } catch (e) {} }
+      var pst = hlsState[cctvActiveKey];
+      if (pst) {
+        if (pst.hls) { try { pst.hls.stopLoad(); } catch (e) {} }
+        pst.suspended = true;
+      }
+      var pb = document.getElementById('cctv-block-' + cctvActiveKey);
+      if (pb) pb.hidden = true;
+    }
+    cctvActiveKey = key;
+    var block = document.getElementById('cctv-block-' + key);
+    if (block) block.hidden = false;
+    var st = hlsState[key];
+    if (!st) return;
+    if (st.started) {
+      if (st.suspended && st.hls) { try { st.hls.startLoad(); } catch (e) {} }
+      st.suspended = false;
+      var v = document.getElementById('cam-video-' + key);
+      if (v && cctvStageVisible(key)) { var p = v.play(); if (p && p.catch) p.catch(function () {}); }
+    } else if (cctvStageVisible(key)) {
+      st.started = true; st.suspended = false;
+      loadHlsCam(key, st.current, st.pageUrl);
+    }
+  }
+
   // HLS 스트림 (웰리힐리파크·모나용평): CORS 허용 확인됨 → 직접 재생
   function setupHlsBlock(key, r) {
-    var st = hlsState[key] = { hls: null, current: null, started: false };
+    var st = hlsState[key] = { hls: null, current: null, started: false, suspended: false, pageUrl: r.page_url };
     var chips = document.querySelectorAll('#cam-chips-' + key + ' .cam-chip');
     Array.prototype.forEach.call(chips, function (btn) {
       btn.addEventListener('click', function () {
         if (st.current && st.current.url === btn.dataset.url && st.started) return;
         st.current = { url: btn.dataset.url, name: btn.dataset.name, idx: Number(btn.dataset.idx) };
+        st.started = true; st.suspended = false;
         Array.prototype.forEach.call(chips, function (b) { b.classList.toggle('active', b === btn); });
         var lbl = document.getElementById('cam-label-' + key);
         if (lbl) lbl.textContent = st.current.name;
@@ -1062,16 +1135,23 @@ details.x6-details[open] summary::before{content:'▾ '}
     if ('IntersectionObserver' in window) {
       var io = new IntersectionObserver(function (entries) {
         entries.forEach(function (en) {
-          if (en.isIntersecting && !st.started) { st.started = true; loadHlsCam(key, st.current, r.page_url); }
+          if (cctvActiveKey !== key) return;
           var v = document.getElementById('cam-video-' + key);
-          if (!v) return;
-          if (!en.isIntersecting) { try { v.pause(); } catch (e) {} }
-          else if (st.started) { var p = v.play(); if (p && p.catch) p.catch(function () {}); }
+          if (!en.isIntersecting) { if (v) { try { v.pause(); } catch (e) {} } return; }
+          if (!st.started) {
+            st.started = true; st.suspended = false;
+            loadHlsCam(key, st.current, r.page_url);
+          } else {
+            if (st.suspended && st.hls) { try { st.hls.startLoad(); } catch (e) {} }
+            st.suspended = false;
+            if (v) { var p = v.play(); if (p && p.catch) p.catch(function () {}); }
+          }
         });
       }, { threshold: 0.25 });
       io.observe(stage);
     } else {
-      st.started = true; loadHlsCam(key, st.current, r.page_url);
+      st.started = true;
+      loadHlsCam(key, st.current, r.page_url);
     }
   }
 

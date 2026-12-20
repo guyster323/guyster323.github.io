@@ -236,7 +236,8 @@ CLIMATOLOGY_10Y = {
 # - 웰리힐리파크: https://live.wellihillipark.com/wellihillipark/_definst_/camNN.stream/playlist.m3u8 → HTTP 200, Access-Control-Allow-Origin: * (직접 재생 가능)
 #   공식 페이지(https://www.wellihillipark.com/home/customer/webcam)의 CAM 01~06 → 스트림 cam02~cam07
 # - 모나용평: https://live.yongpyong.co.kr/camXX/index.m3u8 → HTTP 200, Access-Control-Allow-Origin: * (직접 재생 가능)
-# - 하이원: http://59.30.12.195:1935/live/chN.stream/playlist.m3u8 (HTTP 전용 → HTTPS 페이지 직접 임베드 불가) → 공식 창 링크
+# - 하이원: http://59.30.12.195:1935/live/_definst_/chN.stream/playlist.m3u8 (HTTP 전용 · 1935 포트 → HTTPS 페이지 직접 임베드 불가) → 공식 웹캠 안내 카드
+#   공식 페이지 https://www.high1.com/ski/slopeView.do?key=748&mode=p 는 지점별 팝업을 http://www.high1.com/webcam/pop_webcam.do?ch=N 로 연다(팝업이 HTTPS면 내부 HTTP 스트림이 차단되므로 팝업 링크도 http 유지)
 CCTV = {
     "welli": {
         "name": "웰리힐리파크",
@@ -269,29 +270,30 @@ CCTV = {
     "high1": {
         "name": "하이원",
         "embeddable": False,
-        "page_url": "https://www.high1.com/ski/slopeView.do?key=749&mode=g",
-        "link_text": "공식 슬로프·웹캠 페이지",
-        "note": "공식 스트림이 HTTP 전용이라 HTTPS 페이지에 직접 띄울 수 없어요. 버튼을 누르면 공식 웹캠 창이 열립니다.",
-        "footnote": "6번 아테나2번 · 9번 빅토리아 상단은 공식 페이지에서 '확인 어려움' 안내 중",
+        "page_url": "https://www.high1.com/ski/slopeView.do?key=748&mode=p",
+        "link_text": "하이원 공식 웹캠 페이지 열기",
+        "notice_title": "HTTPS 보안 정책상 외부 앱/공식 페이지에서만 재생 가능",
+        "note": "하이원 공식 웹캠은 HTTP 전용 스트림(1935 포트)이라 HTTPS 대시보드에 직접 띄울 수 없어요. 아래 버튼으로 공식 웹캠 페이지나 지점별 웹캠 창을 열면 실시간 영상을 볼 수 있습니다.",
+        "footnote": "6번 아테나2번 · 9번 빅토리아 상단은 공식 페이지에서 '확인 어려움' 안내 중 · 지점별 웹캠 창은 30초 후 자동으로 닫힙니다",
         "cams": [
-            {"id": "1", "name": "제우스2번 슬로프 입구", "url": "https://www.high1.com/webcam/pop_webcam.do?ch=1"},
-            {"id": "2", "name": "헤라2번 슬로프 입구", "url": "https://www.high1.com/webcam/pop_webcam.do?ch=2"},
-            {"id": "3", "name": "하이원 탑", "url": "https://www.high1.com/webcam/pop_webcam.do?ch=3"},
-            {"id": "4", "name": "아테나1번 슬로프", "url": "https://www.high1.com/webcam/pop_webcam.do?ch=4"},
-            {"id": "5", "name": "마운틴 허브 베이스", "url": "https://www.high1.com/webcam/pop_webcam.do?ch=5"},
-            {"id": "6", "name": "아테나2번 슬로프", "url": "https://www.high1.com/webcam/pop_webcam.do?ch=6", "warn": True},
-            {"id": "7", "name": "마운틴 베이스", "url": "https://www.high1.com/webcam/pop_webcam.do?ch=7"},
-            {"id": "8", "name": "아테나2번 슬로프 하단", "url": "https://www.high1.com/webcam/pop_webcam.do?ch=8"},
-            {"id": "9", "name": "빅토리아 상단", "url": "https://www.high1.com/webcam/pop_webcam.do?ch=9", "warn": True},
-            {"id": "10", "name": "제우스 2번", "url": "https://www.high1.com/webcam/pop_webcam.do?ch=10"},
-            {"id": "11", "name": "밸리 허브 베이스", "url": "https://www.high1.com/webcam/pop_webcam.do?ch=11"},
-            {"id": "12", "name": "빅토리아1번 슬로프", "url": "https://www.high1.com/webcam/pop_webcam.do?ch=12"},
-            {"id": "13", "name": "제우스3번 슬로프", "url": "https://www.high1.com/webcam/pop_webcam.do?ch=13"},
-            {"id": "14", "name": "제우스3번 중단부", "url": "https://www.high1.com/webcam/pop_webcam.do?ch=14"},
-            {"id": "15", "name": "아폴로4번 중단부", "url": "https://www.high1.com/webcam/pop_webcam.do?ch=15"},
-            {"id": "16", "name": "아폴로 베이스", "url": "https://www.high1.com/webcam/pop_webcam.do?ch=16"},
-            {"id": "17", "name": "제우스3번 하단", "url": "https://www.high1.com/webcam/pop_webcam.do?ch=17"},
-            {"id": "18", "name": "밸리 베이스", "url": "https://www.high1.com/webcam/pop_webcam.do?ch=18"},
+            {"id": "1", "name": "제우스2번 슬로프 입구", "url": "http://www.high1.com/webcam/pop_webcam.do?ch=1"},
+            {"id": "2", "name": "헤라2번 슬로프 입구", "url": "http://www.high1.com/webcam/pop_webcam.do?ch=2"},
+            {"id": "3", "name": "하이원 탑", "url": "http://www.high1.com/webcam/pop_webcam.do?ch=3"},
+            {"id": "4", "name": "아테나1번 슬로프", "url": "http://www.high1.com/webcam/pop_webcam.do?ch=4"},
+            {"id": "5", "name": "마운틴 허브 베이스", "url": "http://www.high1.com/webcam/pop_webcam.do?ch=5"},
+            {"id": "6", "name": "아테나2번 슬로프", "url": "http://www.high1.com/webcam/pop_webcam.do?ch=6", "warn": True},
+            {"id": "7", "name": "마운틴 베이스", "url": "http://www.high1.com/webcam/pop_webcam.do?ch=7"},
+            {"id": "8", "name": "아테나2번 슬로프 하단", "url": "http://www.high1.com/webcam/pop_webcam.do?ch=8"},
+            {"id": "9", "name": "빅토리아 상단", "url": "http://www.high1.com/webcam/pop_webcam.do?ch=9", "warn": True},
+            {"id": "10", "name": "제우스 2번", "url": "http://www.high1.com/webcam/pop_webcam.do?ch=10"},
+            {"id": "11", "name": "밸리 허브 베이스", "url": "http://www.high1.com/webcam/pop_webcam.do?ch=11"},
+            {"id": "12", "name": "빅토리아1번 슬로프", "url": "http://www.high1.com/webcam/pop_webcam.do?ch=12"},
+            {"id": "13", "name": "제우스3번 슬로프", "url": "http://www.high1.com/webcam/pop_webcam.do?ch=13"},
+            {"id": "14", "name": "제우스3번 중단부", "url": "http://www.high1.com/webcam/pop_webcam.do?ch=14"},
+            {"id": "15", "name": "아폴로4번 중단부", "url": "http://www.high1.com/webcam/pop_webcam.do?ch=15"},
+            {"id": "16", "name": "아폴로 베이스", "url": "http://www.high1.com/webcam/pop_webcam.do?ch=16"},
+            {"id": "17", "name": "제우스3번 하단", "url": "http://www.high1.com/webcam/pop_webcam.do?ch=17"},
+            {"id": "18", "name": "밸리 베이스", "url": "http://www.high1.com/webcam/pop_webcam.do?ch=18"},
         ],
     },
 }
@@ -841,7 +843,7 @@ def build_x6_compare(om, prev_x6, now_kst, errors):
 
     return {
         "title": "🏂 X6+ 시즌권 6곳 주간(09~17시) 날씨 · 숙소 비교",
-        "subtitle": "12/27(일)~30(수) · 3박 4일 · 하이원 한파 대비 숙소 변경 검토",
+        "subtitle": "12/27(일)~30(수) · 3박 4일 · 6개 스키장 12/27~30 주간(09~17시) 날씨 · 숙소 비교",
         "period": {"start": TRIP_DEC_DATES[0], "end": TRIP_DEC_DATES[-1], "hours": "09:00~17:00 KST"},
         "generated_at_kst": now_kst.isoformat(),
         "models": {"primary": "ECMWF IFS 025", "secondary": "GFS seamless"},
