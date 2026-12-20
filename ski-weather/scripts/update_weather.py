@@ -55,6 +55,130 @@ LOCATIONS = {
     "yongpyong": {"label": "모나용평", "short": "모나용평", "resort": "모나용평", "lat": 37.643, "lon": 128.680, "elevation_m": 763},
 }
 
+# ---- 🏂 X6+ 시즌권 6개 스키장 주간(09:00~17:00 KST) 비교 ----
+# 26/27 NOL X6+ 시즌권 참여 6곳 (좌표는 브리프 기준)
+X6_ORDER = ["high1", "yongpyong", "welli", "alpensia", "elysian", "jisan"]
+X6_RESORTS = {
+    "high1":     {"name": "하이원리조트",         "short": "하이원",        "region": "강원 정선", "lat": 37.206, "lon": 128.836},
+    "yongpyong": {"name": "모나용평",             "short": "모나용평",      "region": "강원 평창", "lat": 37.643, "lon": 128.680},
+    "welli":     {"name": "웰리힐리파크",         "short": "웰리힐리",      "region": "강원 횡성", "lat": 37.486, "lon": 128.248},
+    "alpensia":  {"name": "알펜시아 리조트",      "short": "알펜시아",      "region": "강원 평창", "lat": 37.653, "lon": 128.672},
+    "elysian":   {"name": "엘리시안 강촌",        "short": "엘리시안 강촌", "region": "강원 춘천", "lat": 37.817, "lon": 127.587},
+    "jisan":     {"name": "지산 포레스트 리조트", "short": "지산",          "region": "경기 이천", "lat": 37.216, "lon": 127.345},
+}
+X6_HOUR_START, X6_HOUR_END = 9, 17   # 타는 시간 09:00~17:00 KST (양 끝 포함)
+X6_HOURLY_VARS = [
+    "temperature_2m",
+    "apparent_temperature",
+    "wind_speed_10m",
+    "wind_gusts_10m",
+    "precipitation",
+    "snowfall",
+    "rain",
+    "weather_code",
+    "cloud_cover",
+]
+X6_MODELS = [("ecmwf_ifs025", "ecmwf"), ("gfs_seamless", "gfs")]
+
+# 종합 스키 적합도 신호등 기준 (09~17시 구간, ECMWF·GFS 중 나쁜 쪽 적용)
+X6_DANGER_FEELS_C = -22.0   # 체감 -22°C 이하
+X6_DANGER_GUST_MS = 20.0    # 돌풍 20 m/s 이상
+X6_CAUTION_TMIN_C = -15.0   # 최저기온 -15°C 이하
+X6_CAUTION_FEELS_C = -18.0  # 체감 -18°C 이하
+X6_CAUTION_GUST_MS = 15.0   # 돌풍 15 m/s 이상 (운휴 변수)
+X6_CAUTION_TMAX_C = 3.0     # 영상 3°C 이상
+X6_CAUTION_PRECIP_MM = 1.0  # 09~17시 누적 강수 1mm 이상
+X6_CAUTION_RAIN_MM = 0.5    # 09~17시 누적 비 0.5mm 이상
+
+X6_WC_LABEL = {
+    0: "맑음", 1: "대체로 맑음", 2: "구름 조금", 3: "흐림", 45: "안개", 48: "안개",
+    51: "이슬비", 53: "이슬비", 55: "이슬비", 56: "어는 이슬비", 57: "어는 이슬비",
+    61: "비", 63: "비", 65: "강한 비", 66: "어는 비", 67: "어는 비",
+    71: "눈", 73: "눈", 75: "많은 눈", 77: "눈발", 80: "소나기", 81: "소나기", 82: "강한 소나기",
+    85: "소낙눈", 86: "소낙눈", 95: "뇌우", 96: "뇌우", 99: "뇌우",
+}
+X6_WC_PRIORITY = [99, 96, 95, 75, 86, 85, 82, 81, 80, 67, 66, 65, 63, 61, 57, 56, 55, 53, 51, 77, 73, 71, 48, 45, 3, 2, 1, 0]
+
+# 숙소 최저가 (2026-12-20 KST 조회) — weather.json 의 x6_compare.lodging 에 보존된다.
+# 개인정보·예약 계정 정보 없음. 가격은 OTA(NOL) 표시 총액(3박, 성인 4인, 세금·봉사료 포함 표시가).
+X6_LODGING_DEFAULT = {
+    "as_of_kst": "2026-12-20T12:10:00+09:00",
+    "checkin": "2026-12-27",
+    "checkout": "2026-12-30",
+    "nights": 3,
+    "guests": 4,
+    "basis": "스키장 내(직영) 리조트·콘도·호텔 · 성인 4인 · 3박 · 세금·봉사료 포함 표시 총액 · 즉시 예매 가능한 곳 중 최저가 순 상위 3개 스키장만 가격 표시",
+    "source_note": "NOL(야놀자) 2026-12-20 오전 조회(성인 4인, 12/27~30) + 지산리조트 공식 객실예약 달력 · 회원가/쿠폰할인 표시가 기준(비로그인 시 소액 차이 가능)",
+    "top_n": 3,
+    "ranked": [
+        {
+            "resort_key": "welli", "resort": "웰리힐리파크", "rank": 1, "status": "available", "show_price": True,
+            "property": "리조트 웰리힐리파크", "room": "스탠다드 B (기준 3인 / 최대 5인)", "product": "룸온리",
+            "price_total": 443580, "price_total_label": "443,580원",
+            "price_sub": "객실 413,580원 + 추가 3만",
+            "price_breakdown": "객실 413,580원 + 4인 추가요금 3박 30,000원(현장결제, 1인 1박 10,000원)",
+            "per_night": 147860, "per_night_label": "147,860원",
+            "cancel": "무료취소 12/21(월) 00:00 전까지",
+            "source": "NOL(야놀자)", "url": "https://nol.yanolja.com/stay/domestic/3016118",
+            "note": "표시가 413,580원 · 2개 남음 · 기준 5인 패밀리 룸온리 528,840원(1박 176,280원)도 선택 가능",
+        },
+        {
+            "resort_key": "elysian", "resort": "엘리시안 강촌", "rank": 2, "status": "available", "show_price": True,
+            "property": "엘리시안 강촌 (리조트 내 콘도)", "room": "패밀리형 (기준 4인 / 최대 6인)", "product": "라스트찬스★",
+            "price_total": 749500, "price_total_label": "749,500원",
+            "price_sub": "정상가 150만 → 50%",
+            "price_breakdown": "정상가 1,500,000원 → 50% · 1박 평균 249,833원",
+            "per_night": 249833, "per_night_label": "249,833원",
+            "cancel": "무료취소 12/21(월) 00:00 전까지",
+            "source": "NOL(야놀자)", "url": "https://nol.yanolja.com/stay/domestic/3015489",
+            "note": "동계 룸온리 856,500원 · 체크인 시 객실 배정",
+        },
+        {
+            "resort_key": "high1", "resort": "하이원리조트", "rank": 3, "status": "available", "show_price": True,
+            "property": "하이원 그랜드 호텔 컨벤션타워", "room": "슈페리어 더블온돌 SDO (기준 4인 / 최대 4인)", "product": "라이브특가★",
+            "price_total": 1538120, "price_total_label": "1,538,120원",
+            "price_sub": "회원가 → 쿠폰할인(패키지)",
+            "price_breakdown": "회원가 1,551,120원 → 쿠폰할인 · 포함: 리프트권 3시간권 2매 or 워터월드 이용권 2매 + 웰컴드링크 2인 + 할인권 6종",
+            "per_night": 512706, "per_night_label": "512,706원",
+            "cancel": "취소수수료 6.7% (12/21 00:00 전까지)",
+            "source": "NOL(야놀자)", "url": "https://nol.yanolja.com/stay/domestic/10058021",
+            "note": "2개 남음 · 하이원 공식 예약(12/27~30·성인 4)은 전 객실 예약 불가 응답 · 힐콘도 펫룸 HPR(기준 5인) 룸온리 1,555,950원",
+        },
+        {
+            "resort_key": "alpensia", "resort": "알펜시아 리조트", "rank": 4, "status": "available", "show_price": False,
+            "property": "홀리데이 인 스위트 알펜시아 평창", "room": "로얄스위트 B (기준 6인 / 최대 6인)", "product": "객실",
+            "price_total": 2009970, "price_total_label": "2,009,970원",
+            "price_sub": "정상가 300만 → 33%",
+            "price_breakdown": "정상가 3,000,000원 → 33% · 1박 평균 669,990원",
+            "per_night": 669990, "per_night_label": "669,990원",
+            "cancel": "무료취소 12/21(월) 00:00 전까지",
+            "source": "NOL(야놀자)", "url": "https://nol.yanolja.com/stay/domestic/3000904",
+            "note": "예매 가능하나 최저가 4순위(가격 미표시) · 2개 남음 · 홀리데이 인 리조트 알펜시아는 예약마감",
+        },
+        {
+            "resort_key": "yongpyong", "resort": "모나용평", "rank": None, "status": "waitlist", "show_price": False,
+            "property": "모나 용평리조트 빌라콘도", "room": "빌라콘도 28평 더블 (기준 4인 / 최대 4인)", "product": "[대기예약] 룸온리 특가",
+            "price_total": 791640, "price_total_label": "791,640원",
+            "price_sub": "대기예약(확정 아님)",
+            "price_breakdown": "회원가(정상가 797,640원) · 대기예약(확정 아님) · 1박 평균 263,880원",
+            "per_night": 263880, "per_night_label": "263,880원",
+            "cancel": "무료취소 12/20(일) 17:00 전까지",
+            "source": "NOL(야놀자)", "url": "https://nol.yanolja.com/stay/domestic/10045138",
+            "note": "즉시 확정 예약 가능한 객실 없음(전 객실 예약마감) · NOL 대기예약 1건만 남음(확정 아님)",
+        },
+        {
+            "resort_key": "jisan", "resort": "지산 포레스트 리조트", "rank": None, "status": "soldout", "show_price": False,
+            "property": "메이플콘도 (지산 리조트 내)", "room": "콘도형 17평 (정원 4인)", "product": "—",
+            "price_total": None, "price_total_label": "—",
+            "price_breakdown": "공식 요금표(스키시즌 비회원): 콘도형 주중 140,000원 / 주말 190,000원(1박)",
+            "per_night": None, "per_night_label": "—",
+            "cancel": "—",
+            "source": "지산리조트 공식 객실예약 달력", "url": "https://www.jisanresort.co.kr/w/reservation/condo/condo.asp",
+            "note": "공식 달력상 12/27은 '콘도형/호텔형 가능'이나 12/28~31 표시 없음(예약 불가) → 12/27~30 3박 불가 · 온라인 예약 없이 전화(031-638-5940) 접수",
+        },
+    ],
+}
+
 TRIP_DEC_DATES = ["2026-12-27", "2026-12-28", "2026-12-29", "2026-12-30"]
 TRIP_JAN_DATES = ["2027-01-10", "2027-01-11", "2027-01-12", "2027-01-13"]
 JAN_CHART_START = "2027-01-01"
@@ -464,6 +588,251 @@ def wind_item_forecast(days, label="돌풍"):
 
 
 # --------------------------------------------------------------------------
+# 🏂 X6+ 6개 스키장 주간(09~17시) 비교
+# --------------------------------------------------------------------------
+def fetch_x6_hourly(lat: float, lon: float, model: str, start_date: str, end_date: str):
+    params = {
+        "latitude": lat,
+        "longitude": lon,
+        "hourly": ",".join(X6_HOURLY_VARS),
+        "models": model,
+        "timezone": "Asia/Seoul",
+        "start_date": start_date,
+        "end_date": end_date,
+    }
+    return http_json(FORECAST_URL + "?" + urllib.parse.urlencode(params))
+
+
+def _x6_sky(codes):
+    seen = []
+    for c in codes:
+        if c is not None and c not in seen:
+            seen.append(c)
+    seen.sort(key=lambda c: X6_WC_PRIORITY.index(c) if c in X6_WC_PRIORITY else 999)
+    labels = []
+    for c in seen:
+        lab = X6_WC_LABEL.get(c, None)
+        if lab and lab not in labels:
+            labels.append(lab)
+    return "·".join(labels[:2]) if labels else "—"
+
+
+def x6_window_stats(resp, date):
+    """09:00~17:00 KST 구간의 통계 (기온 °C, 풍속·돌풍 m/s, 강수 mm, 적설 cm)."""
+    h = (resp or {}).get("hourly") or {}
+    times = h.get("time") or []
+    ix = [i for i, t in enumerate(times) if t.startswith(date) and X6_HOUR_START <= int(t[11:13]) <= X6_HOUR_END]
+    if not ix:
+        return None
+
+    def col(key):
+        arr = h.get(key) or []
+        return [arr[i] for i in ix if i < len(arr)]
+
+    T = [v for v in col("temperature_2m") if v is not None]
+    A = [v for v in col("apparent_temperature") if v is not None]
+    W = [v for v in col("wind_speed_10m") if v is not None]
+    G = [v for v in col("wind_gusts_10m") if v is not None]
+    P = [v for v in col("precipitation") if v is not None]
+    S = [v for v in col("snowfall") if v is not None]
+    R = [v for v in col("rain") if v is not None]
+    C = [v for v in col("cloud_cover") if v is not None]
+    WC = [v for v in col("weather_code") if v is not None]
+    if not T:
+        return None
+    return {
+        "hours": len(ix),
+        "tmin": round(min(T), 1),
+        "tmax": round(max(T), 1),
+        "tavg": round(statistics.mean(T), 1),
+        "feels_min": round(min(A), 1) if A else None,
+        "wind_max": round(max(W) / 3.6, 1) if W else None,
+        "gust_max": round(max(G) / 3.6, 1) if G else None,
+        "precip_mm": round(sum(P), 1) if P else 0.0,
+        "snow_cm": round(sum(S), 1) if S else 0.0,
+        "rain_mm": round(sum(R), 1) if R else 0.0,
+        "cloud_pct": int(round(statistics.mean(C))) if C else None,
+        "weather_codes": sorted(set(WC)),
+        "sky": _x6_sky(WC),
+    }
+
+
+def x6_day_signal(s):
+    """일별(09~17시) 신호 및 사유 플래그."""
+    if not s:
+        return "good", []
+    flags = []
+    if s.get("feels_min") is not None and s["feels_min"] <= X6_DANGER_FEELS_C:
+        flags.append("danger_cold")
+    if s.get("gust_max") is not None and s["gust_max"] >= X6_DANGER_GUST_MS:
+        flags.append("danger_wind")
+    if s.get("tmin") is not None and s["tmin"] <= X6_CAUTION_TMIN_C:
+        flags.append("cold")
+    if s.get("feels_min") is not None and s["feels_min"] <= X6_CAUTION_FEELS_C:
+        flags.append("chill")
+    if s.get("gust_max") is not None and s["gust_max"] >= X6_CAUTION_GUST_MS:
+        flags.append("wind")
+    if s.get("tmax") is not None and s["tmax"] >= X6_CAUTION_TMAX_C:
+        flags.append("warm")
+    if (s.get("precip_mm") or 0) >= X6_CAUTION_PRECIP_MM:
+        flags.append("precip")
+    if (s.get("rain_mm") or 0) >= X6_CAUTION_RAIN_MM:
+        flags.append("rain")
+    if any(f.startswith("danger") for f in flags):
+        lvl = "danger"
+    elif flags:
+        lvl = "caution"
+    else:
+        lvl = "good"
+    return lvl, flags
+
+
+def x6_signal_text(level, flags, s, s_gfs):
+    """신호 사유 한 줄 (짧게). 값은 ECMWF·GFS 중 나쁜 쪽."""
+    if level == "good":
+        return "한파·강풍·비 위험 낳음"
+    fset = set(flags)
+    p = s or {}
+    g = s_gfs or {}
+
+    def worst_min(key):
+        vals = [v for v in (p.get(key), g.get(key)) if v is not None]
+        return min(vals) if vals else None
+
+    def worst_max(key):
+        vals = [v for v in (p.get(key), g.get(key)) if v is not None]
+        return max(vals) if vals else None
+
+    parts = []
+    if fset & {"danger_cold", "cold", "chill"}:
+        tmin = worst_min("tmin")
+        feels = worst_min("feels_min")
+        if tmin is not None and tmin <= X6_CAUTION_TMIN_C:
+            txt = f"한파 {tmin:.1f}°C"
+            if feels is not None:
+                txt += f"(체감 {feels:.1f}°C)"
+        else:
+            txt = f"체감 저온 {feels:.1f}°C" if feels is not None else "체감 저온"
+        parts.append(txt)
+    if fset & {"danger_wind", "wind"}:
+        gust = worst_max("gust_max")
+        parts.append(f"강풍 돌풍 {gust:.1f}m/s" if gust is not None else "강풍")
+    if fset & {"warm", "rain", "precip"}:
+        tmax = worst_max("tmax")
+        precip = worst_max("precip_mm")
+        rain = worst_max("rain_mm") or 0.0
+        txt = "비·고온" if (fset & {"warm", "rain"}) else "강수"
+        if tmax is not None and tmax >= X6_CAUTION_TMAX_C:
+            txt += f" {tmax:.1f}°C"
+        if rain >= X6_CAUTION_RAIN_MM:
+            txt += f" 비 {rain:.1f}mm"
+        elif (precip or 0) >= X6_CAUTION_PRECIP_MM:
+            txt += f" {precip:.1f}mm"
+        parts.append(txt)
+    return " · ".join(parts) if parts else "주의"
+
+
+def build_x6_compare(om, prev_x6, now_kst, errors):
+    """om: {resort_key: {'ecmwf': resp, 'gfs': resp}}. 숙소(lodging) 블록은 기존 값을 보존."""
+    today = now_kst.date().isoformat()
+    resorts = []
+    level_rank = {"good": 0, "caution": 1, "danger": 2}
+    for key in X6_ORDER:
+        meta = X6_RESORTS[key]
+        models = om.get(key) or {}
+        days = []
+        for date in TRIP_DEC_DATES:
+            if date < today:
+                continue
+            p = x6_window_stats(models.get("ecmwf"), date)
+            g = x6_window_stats(models.get("gfs"), date)
+            if p is None and g is None:
+                continue
+            lp, fp = x6_day_signal(p)
+            lg, fg = x6_day_signal(g)
+            if level_rank[lg] > level_rank[lp]:
+                lvl, flags = lg, fg
+            else:
+                lvl, flags = lp, fp
+            flags = sorted(set(fp) | set(fg), key=lambda f: (0 if f.startswith("danger") else 1, f))
+            days.append({
+                "date": date,
+                "weekday": weekday_ko(date),
+                "primary": p,
+                "gfs": g,
+                "signal": lvl,
+                "flags": flags,
+                "reason": x6_signal_text(lvl, flags, p, g),
+            })
+        if not days:
+            continue
+        prim = [d["primary"] for d in days if d["primary"]]
+        gfs = [d["gfs"] for d in days if d["gfs"]]
+        worst = max(days, key=lambda d: level_rank[d["signal"]])
+        overall = worst["signal"]
+        emoji, label = {"good": ("🟢", "양호"), "caution": ("🟡", "주의"), "danger": ("🔴", "위험")}[overall]
+        primary_model = "ecmwf" if prim else "gfs"
+        P = prim or gfs
+        G = gfs or []
+        summary = {
+            "primary_model": "ECMWF IFS" if primary_model == "ecmwf" else "GFS",
+            "tmin": min(x["tmin"] for x in P),
+            "tmax": max(x["tmax"] for x in P),
+            "tavg": round(statistics.mean(x["tavg"] for x in P), 1),
+            "feels_min": min(x["feels_min"] for x in P if x.get("feels_min") is not None) if any(x.get("feels_min") is not None for x in P) else None,
+            "wind_max": max(x["wind_max"] for x in P if x.get("wind_max") is not None),
+            "gust_max": max(x["gust_max"] for x in P if x.get("gust_max") is not None),
+            "precip_mm": round(sum(x["precip_mm"] for x in P), 1),
+            "snow_cm": round(sum(x["snow_cm"] for x in P), 1),
+            "rain_mm": round(sum(x["rain_mm"] for x in P), 1),
+            "sky": "·".join(dict.fromkeys(tok for x in P if x.get("sky") and x["sky"] != "—" for tok in x["sky"].split("·"))),
+            "gfs_tmin": min(x["tmin"] for x in G) if G else None,
+            "gfs_tmax": max(x["tmax"] for x in G) if G else None,
+            "gfs_feels_min": min(x["feels_min"] for x in G if x.get("feels_min") is not None) if any(x.get("feels_min") is not None for x in G) else None,
+            "gfs_gust_max": max(x["gust_max"] for x in G if x.get("gust_max") is not None) if G else None,
+            "gfs_precip_mm": round(sum(x["precip_mm"] for x in G), 1) if G else None,
+            "gfs_snow_cm": round(sum(x["snow_cm"] for x in G), 1) if G else None,
+            "gfs_rain_mm": round(sum(x["rain_mm"] for x in G), 1) if G else None,
+        }
+        resorts.append({
+            "key": key,
+            "name": meta["name"],
+            "short": meta["short"],
+            "region": meta["region"],
+            "lat": meta["lat"],
+            "lon": meta["lon"],
+            "elevation_m": round(models.get("ecmwf", {}).get("elevation") or models.get("gfs", {}).get("elevation") or 0),
+            "signal": {"level": overall, "emoji": emoji, "label": label, "text": f"{short_date(worst['date'])} {worst['reason']}", "worst_date": worst["date"]},
+            "summary": summary,
+            "days": days,
+        })
+
+    lodging = None
+    if isinstance(prev_x6, dict) and isinstance(prev_x6.get("lodging"), dict):
+        lodging = prev_x6["lodging"]
+    else:
+        lodging = X6_LODGING_DEFAULT
+
+    # 날씨 수집이 전부 실패했고 이전 데이터가 있으면 그대로 보존
+    if not resorts and isinstance(prev_x6, dict) and prev_x6.get("resorts"):
+        out = dict(prev_x6)
+        out["lodging"] = lodging
+        return out
+
+    return {
+        "title": "🏂 X6+ 시즌권 6곳 주간(09~17시) 날씨 · 숙소 비교",
+        "subtitle": "12/27(일)~30(수) · 3박 4일 · 하이원 한파 대비 숙소 변경 검토",
+        "period": {"start": TRIP_DEC_DATES[0], "end": TRIP_DEC_DATES[-1], "hours": "09:00~17:00 KST"},
+        "generated_at_kst": now_kst.isoformat(),
+        "models": {"primary": "ECMWF IFS 025", "secondary": "GFS seamless"},
+        "signal_rule": "09~17시 구간 · ECMWF·GFS 중 나쁜 쪽 · 체감 ≤-22°C 또는 돌풍 ≥20m/s = 🔴위험 · 최저 ≤-15°C·체감 ≤-18°C·돌풍 ≥15m/s·최고 ≥3°C·강수 ≥1mm·비 ≥0.5mm = 🟡주의",
+        "resorts": resorts,
+        "lodging": lodging,
+        "footnote": "날씨: Open-Meteo 시간별 예보(ECMWF IFS 025·GFS seamless, 09:00~17:00 KST, 6시간마다 자동 갱신) · 강수·적설은 09~17시 누적 · 숙소: NOL(야놀자)·지산리조트 공식 조회값(2026-12-20 기준, 6시간 자동 갱신 대상 아님)",
+    }
+
+
+# --------------------------------------------------------------------------
 # 본문 구성
 # --------------------------------------------------------------------------
 def build_dec_tab(ensemble, hourly, apple_exists, now_kst, errors):
@@ -829,7 +1198,22 @@ def main():
                 print(f"[warn] {msg}", file=sys.stderr)
                 errors.append(msg)
 
-    if not ensemble and not hourly:
+    # 🏂 X6+ 6개 스키장 09~17시 시간별 (ECMWF · GFS)
+    x6_om = {}
+    if today_kst <= TRIP_DEC_DATES[-1]:
+        x6_start = max(TRIP_DEC_DATES[0], today_kst)
+        for key in X6_ORDER:
+            meta = X6_RESORTS[key]
+            x6_om[key] = {}
+            for model, tag in X6_MODELS:
+                try:
+                    x6_om[key][tag] = fetch_x6_hourly(meta["lat"], meta["lon"], model, x6_start, TRIP_DEC_DATES[-1])
+                except Exception as e:  # noqa: BLE001
+                    msg = f"x6 hourly {key}/{model}: {e}"
+                    print(f"[warn] {msg}", file=sys.stderr)
+                    errors.append(msg)
+
+    if not ensemble and not hourly and not x6_om:
         print("[error] all upstream requests failed; keeping existing data/weather.json", file=sys.stderr)
         return 1
 
@@ -837,6 +1221,7 @@ def main():
     jan_shared, hi_series, yp_series, gfs_hi, gfs_yp = build_jan_shared(ensemble)
     jan_hi_tab = build_jan_tab("high1", jan_shared, hi_series, yp_series, gfs_hi, gfs_yp, ensemble)
     jan_yp_tab = build_jan_tab("yongpyong", jan_shared, hi_series, yp_series, gfs_hi, gfs_yp, ensemble)
+    x6_compare = build_x6_compare(x6_om, prev.get("x6_compare"), now_kst, errors)
 
     data = {
         "schema_version": 2,
@@ -854,6 +1239,7 @@ def main():
         "cctv": CCTV,
         "tabs": [dec_tab, jan_hi_tab, jan_yp_tab],
         "jan_shared": jan_shared,
+        "x6_compare": x6_compare,
     }
 
     DATA_PATH.parent.mkdir(parents=True, exist_ok=True)
@@ -866,6 +1252,9 @@ def main():
     print(f"[ok] errors: {len(errors)}")
     for t in data["tabs"]:
         print(f"  - {t['id']}: {t['signal']['emoji']} {t['signal']['label']} · {t['signal']['text']}")
+    for r in x6_compare.get("resorts", []):
+        s = r["summary"]
+        print(f"  - x6 {r['key']}: {r['signal']['emoji']} {r['signal']['label']} · 최저 {s['tmin']}°C · 체감 {s['feels_min']}°C · 돌풍 {s['gust_max']}m/s · {r['signal']['text']}")
     return 0
 
 

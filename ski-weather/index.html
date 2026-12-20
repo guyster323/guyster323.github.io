@@ -190,6 +190,38 @@ button.cam-chip.active b{background:rgba(255,255,255,.25);color:#fff}
 .footer{margin-top:22px;font-size:.66rem;color:var(--muted);display:flex;flex-direction:column;gap:5px;text-align:center;padding:0 6px;line-height:1.5}
 .footer a{color:#2563eb}
 
+/* ---------- 🏂 X6+ 6개 스키장 비교 ---------- */
+.x6-intro{font-size:.7rem;color:var(--muted);line-height:1.5;margin:-2px 0 8px;word-break:keep-all}
+.x6-top{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin:4px 0 10px}
+.x6-card{border-radius:12px;border:1px solid var(--line);padding:7px 6px 8px;text-align:center;background:#fff;min-width:0;border-top-width:4px}
+.x6-card.lv-good{border-top-color:var(--good)}
+.x6-card.lv-caution{border-top-color:var(--caution)}
+.x6-card.lv-danger{border-top-color:var(--danger)}
+.x6-card .nm{font-size:.66rem;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.x6-card .sig{font-size:.62rem;font-weight:800;margin-top:1px}
+.x6-card .tm{font-size:.78rem;font-weight:800;font-variant-numeric:tabular-nums;margin-top:2px;line-height:1.15}
+.x6-card .sub{font-size:.56rem;color:var(--muted);font-variant-numeric:tabular-nums;line-height:1.3}
+.x6-card .lod{font-size:.56rem;font-weight:800;margin-top:4px;padding:2px 4px;border-radius:6px;background:#eff6ff;color:#1d4ed8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.x6-card .lod.none{background:#f1f5f9;color:#64748b}
+.x6-card.rank1{box-shadow:0 0 0 2px #2563eb inset}
+.lv-pill{display:inline-block;font-size:.56rem;font-weight:800;padding:1px 6px;border-radius:999px;white-space:nowrap}
+.lv-pill.lv-good{background:#dcfce7;color:#166534}
+.lv-pill.lv-caution{background:#fef3c7;color:#92400e}
+.lv-pill.lv-danger{background:#fee2e2;color:#b91c1c}
+.badge-rank{display:inline-block;font-size:.58rem;font-weight:800;padding:1px 6px;border-radius:999px;background:#dbeafe;color:#1d4ed8;margin-right:3px}
+.badge-rank.hidden-rank{background:#eef4fb;color:#64748b}
+.badge-rank.none{background:#fee2e2;color:#b91c1c}
+tr.row-top td{background:#f5faff}
+details.x6-details{margin-top:8px;border-top:1px dashed var(--line);padding-top:6px}
+details.x6-details summary{cursor:pointer;font-size:.74rem;font-weight:800;color:#1d4ed8;padding:3px 0;list-style:none}
+details.x6-details summary::-webkit-details-marker{display:none}
+details.x6-details summary::before{content:'▸ '}
+details.x6-details[open] summary::before{content:'▾ '}
+.lod-sum{font-size:.72rem;font-weight:700;color:#1e3a5f;margin:2px 0 6px;line-height:1.5}
+@media (max-width:719px){
+  .x6-top{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+
 /* ---------- 데스크톱 ---------- */
 @media (min-width:760px){
   .hero{padding:20px 20px 16px}
@@ -550,6 +582,131 @@ button.cam-chip.active b{background:rgba(255,255,255,.25);color:#fff}
     return out;
   }
 
+  function lvText(l) { return { good: '🟢 양호', caution: '🟡 주의', danger: '🔴 위험' }[l] || l; }
+  function fmtMs(v) { return v == null ? '—' : (Math.round(v * 10) / 10).toFixed(1) + 'm/s'; }
+  function fmtMM(v) { return v == null ? '—' : (Math.round(v * 10) / 10).toFixed(1) + 'mm'; }
+  function fmtCM(v) { return v == null ? '—' : (Math.round(v * 10) / 10).toFixed(1) + 'cm'; }
+
+  function x6CompareHtml(data) {
+    var x = data.x6_compare;
+    if (!x || !x.resorts || !x.resorts.length) return '';
+    var lod = x.lodging || {};
+    var lodByResort = {};
+    (lod.ranked || []).forEach(function (it) { lodByResort[it.resort_key] = it; });
+    var top3 = (lod.ranked || []).filter(function (it) { return it.show_price; }).sort(function (a, b) { return a.rank - b.rank; });
+    var out = '<div class="block" id="x6-compare">';
+    out += '<div class="block-head"><h3>🏂 ' + esc(x.title) + ' <small>' + esc(x.subtitle || '') + '</small></h3><span class="pill">' + esc(x.period.hours) + ' · 6곳</span></div>';
+    out += '<p class="x6-intro">하이원 한파 대비 숙소 변경 검토용 요약 — 6개 스키장 12/27~30 주간(09:00~17:00 KST) 날씨와 스키장 내 리조트 4인 기준 3박 숙박 최저가(즉시 예매 가능 상위 3곳)입니다. 날씨는 6시간마다 자동 갱신, 숙소 가격은 기준 시점 값입니다.</p>';
+
+    // ---- 상단 카드 6장 ----
+    out += '<div class="x6-top">';
+    x.resorts.forEach(function (r) {
+      var s = r.summary || {}, sig = r.signal || {}, li = lodByResort[r.key];
+      var lodTxt = '—', lodNone = true, isRank1 = false;
+      if (li) {
+        if (li.show_price) { lodTxt = '숙소 ' + li.rank + '순위 ' + li.price_total_label; lodNone = false; isRank1 = (li.rank === 1); }
+        else if (li.status === 'available') lodTxt = '숙소 ' + li.rank + '순위(미표시)';
+        else if (li.status === 'waitlist') lodTxt = '숙소 대기예약만';
+        else lodTxt = '숙소 없음/매진';
+      }
+      out += '<div class="x6-card lv-' + sig.level + (isRank1 ? ' rank1' : '') + '">' +
+        '<div class="nm">' + esc(r.short) + '</div>' +
+        '<div class="sig">' + (sig.emoji || '') + ' ' + esc(sig.label || '') + '</div>' +
+        '<div class="tm">체감 ' + fmtT1(s.feels_min) + '</div>' +
+        '<div class="sub">최저 ' + fmtT1(s.tmin) + '</div>' +
+        '<div class="sub">돌풍 ' + fmtMs(s.gust_max) + '</div>' +
+        '<div class="lod' + (lodNone ? ' none' : '') + '">' + esc(lodTxt) + '</div>' +
+        '</div>';
+    });
+    out += '</div>';
+
+    // ---- 표 1: 4일 종합 ----
+    out += '<div class="table-scroll"><table class="rtable"><thead><tr>' +
+      '<th>스키장 · 신호</th><th>최저기온<small>4일 09~17시</small></th><th>최고 / 평균<small>09~17시</small></th>' +
+      '<th>최저 체감<small>09~17시</small></th><th>최대 돌풍<small>ECMWF · GFS</small></th><th>강수 / 적설<small>09~17시 누적</small></th>' +
+      '<th>하늘<small>주간</small></th><th>신호등<small>사유</small></th></tr></thead><tbody>';
+    x.resorts.forEach(function (r) {
+      var s = r.summary || {}, sig = r.signal || {};
+      out += '<tr class="row-x6">' +
+        '<td class="cell-lead" data-label="스키장">' + cell(esc(r.name), esc(r.region) + ' · ' + r.elevation_m + 'm') + '</td>' +
+        '<td data-label="최저기온">' + cell(fmtT1(s.tmin), 'GFS ' + fmtT1(s.gfs_tmin)) + '</td>' +
+        '<td data-label="최고 / 평균">' + cell(fmtT1(s.tmax) + ' / ' + fmtT1(s.tavg), 'GFS 최고 ' + fmtT1(s.gfs_tmax)) + '</td>' +
+        '<td data-label="최저 체감">' + cell(fmtT1(s.feels_min), 'GFS ' + fmtT1(s.gfs_feels_min)) + '</td>' +
+        '<td data-label="최대 돌풍">' + cell(fmtMs(s.gust_max), 'GFS ' + fmtMs(s.gfs_gust_max)) + '</td>' +
+        '<td data-label="강수 / 적설">' + cell(fmtMM(s.precip_mm) + ' / ' + fmtCM(s.snow_cm), 'GFS ' + fmtMM(s.gfs_precip_mm) + ' / ' + fmtCM(s.gfs_snow_cm)) + '</td>' +
+        '<td data-label="하늘">' + cell(esc(s.sky || '—'), '') + '</td>' +
+        '<td data-label="신호등"><span class="cell"><span class="v"><span class="lv-pill lv-' + sig.level + '">' + (sig.emoji || '') + ' ' + esc(sig.label || '') + '</span></span><span class="s">' + esc(sig.text || '') + '</span></span></td>' +
+        '</tr>';
+    });
+    out += '</tbody></table></div>';
+    out += '<p class="footnote">날씨: ' + esc(x.signal_rule || '') + ' · ECMWF IFS 025 우선, GFS seamless 교차 표기 · 강수·적설은 09:00~17:00 KST 9시간 누적</p>';
+
+    // ---- 일별 상세 (접기) ----
+    out += '<details class="x6-details"><summary>📅 일별 상세 보기 (6곳 × 4일 · 09~17시)</summary>';
+    out += '<div class="table-scroll"><table class="rtable"><thead><tr>' +
+      '<th>날짜 · 스키장</th><th>최저~최고<small>ECMWF</small></th><th>체감 최저<small>ECMWF</small></th>' +
+      '<th>돌풍<small>ECMWF · GFS</small></th><th>강수 / 적설<small>ECMWF · GFS</small></th><th>하늘<small>ECMWF · GFS</small></th><th>신호</th></tr></thead><tbody>';
+    x.resorts.forEach(function (r) {
+      (r.days || []).forEach(function (d, idx) {
+        var p = d.primary || {}, g = d.gfs || {};
+        out += '<tr class="row-x6' + (d.signal !== 'good' ? ' row-flag' : '') + '">' +
+          '<td class="cell-lead" data-label="날짜 · 스키장">' + cell((idx === 0 ? dateLabel(d.date) + ' · ' : '') + esc(r.short), esc(r.region)) + '</td>' +
+          '<td data-label="최저~최고">' + cell(fmtT1(p.tmin) + ' ~ ' + fmtT1(p.tmax), 'GFS ' + fmtT1(g.tmin) + ' ~ ' + fmtT1(g.tmax)) + '</td>' +
+          '<td data-label="체감 최저">' + cell(fmtT1(p.feels_min), 'GFS ' + fmtT1(g.feels_min)) + '</td>' +
+          '<td data-label="돌풍">' + cell(fmtMs(p.gust_max), 'GFS ' + fmtMs(g.gust_max)) + '</td>' +
+          '<td data-label="강수 / 적설">' + cell(fmtMM(p.precip_mm) + ' / ' + fmtCM(p.snow_cm), 'GFS ' + fmtMM(g.precip_mm) + ' / ' + fmtCM(g.snow_cm)) + '</td>' +
+          '<td data-label="하늘">' + cell(esc(p.sky || '—'), 'GFS ' + esc(g.sky || '—')) + '</td>' +
+          '<td data-label="신호"><span class="cell"><span class="v"><span class="lv-pill lv-' + d.signal + '">' + lvText(d.signal) + '</span></span><span class="s">' + esc(d.reason || '') + '</span></span></td>' +
+          '</tr>';
+      });
+    });
+    out += '</tbody></table></div></details>';
+
+    // ---- 표 2: 숙소 최저가 ----
+    out += '<div class="model-head" style="margin-top:12px"><span class="model-name">🏨 스키장 내 리조트 4인 숙소 최저가</span><span class="pill">' + esc(lod.checkin || '') + ' ~ ' + esc(lod.checkout || '') + ' · ' + (lod.nights || 3) + '박 · 성인 ' + (lod.guests || 4) + '인</span></div>';
+    if (top3.length) {
+      out += '<p class="lod-sum">최저가 Top 3: ' + top3.map(function (t) { return esc(t.resort) + ' <b>' + esc(t.price_total_label) + '</b>'; }).join(' → ') + '</p>';
+    }
+    out += '<div class="table-scroll"><table class="rtable"><thead><tr>' +
+      '<th>순위 · 스키장</th><th>리조트 · 객실</th><th>3박 총액<small>세금·봉사료 포함 표시가</small></th>' +
+      '<th>1박 환산</th><th>취소 규정</th><th>조회처</th></tr></thead><tbody>';
+    var ranked = (lod.ranked || []).slice().sort(function (a, b) {
+      var ra = a.rank == null ? 99 : a.rank, rb = b.rank == null ? 99 : b.rank;
+      return ra - rb;
+    });
+    ranked.forEach(function (it) {
+      var isTop = !!it.show_price;
+      var rankTxt;
+      if (it.rank != null && isTop) rankTxt = '<span class="badge-rank">' + it.rank + '순위</span>';
+      else if (it.status === 'available') rankTxt = '<span class="badge-rank hidden-rank">' + it.rank + '순위 · 가격 미표시</span>';
+      else if (it.status === 'waitlist') rankTxt = '<span class="badge-rank none">대기예약만</span>';
+      else rankTxt = '<span class="badge-rank none">매진 · 예약 불가</span>';
+      var priceMain, priceSub;
+      if (isTop) { priceMain = esc(it.price_total_label); priceSub = esc(it.price_sub || it.price_breakdown || ''); }
+      else if (it.status === 'available') { priceMain = '—'; priceSub = '최저가 4순위 (미표시)'; }
+      else if (it.status === 'waitlist') { priceMain = '—'; priceSub = '즉시 확정 불가(대기예약)'; }
+      else { priceMain = '—'; priceSub = '12/27~30 3박 불가'; }
+      var perMain = isTop ? esc(it.per_night_label) : '—';
+      var cancelMain = isTop ? esc(it.cancel || '—') : '—';
+      var roomSub = esc(it.product || '');
+      if (isTop && it.price_breakdown) roomSub += ' · ' + esc(it.price_breakdown);
+      if (it.note) roomSub += ' · ' + esc(it.note);
+      out += '<tr class="' + (isTop ? 'row-top' : '') + '">' +
+        '<td class="cell-lead" data-label="순위 · 스키장">' + cell(rankTxt + ' ' + esc(it.resort), esc(it.property || '')) + '</td>' +
+        '<td class="cell-lead" data-label="리조트 · 객실">' + cell(esc(it.room || ''), roomSub) + '</td>' +
+        '<td data-label="3박 총액">' + cell(priceMain, priceSub) + '</td>' +
+        '<td data-label="1박 환산">' + cell(perMain, isTop ? '3박 기준' : '') + '</td>' +
+        '<td data-label="취소 규정">' + cell(cancelMain, '') + '</td>' +
+        '<td data-label="조회처"><span class="cell"><span class="v">' + (it.url ? '<a href="' + esc(it.url) + '" target="_blank" rel="noopener">' + esc(it.source || '링크') + ' ↗</a>' : esc(it.source || '—')) + '</span></span></td>' +
+        '</tr>';
+    });
+    out += '</tbody></table></div>';
+    out += '<p class="footnote">' + esc(lod.basis || '') + ' · 조회 ' + esc(fmtKst(lod.as_of_kst)) + ' KST · ' + esc(lod.source_note || '') + ' · 숙소 가격은 자동 갱신되지 않으며 기준 시점 스냅샷입니다.</p>';
+    out += '<p class="footnote">' + esc(x.footnote || '') + '</p>';
+    out += '</div>';
+    return out;
+  }
+
   function renderPanel(tab, data) {
     var el = document.createElement('section');
     el.className = 'panel';
@@ -559,7 +716,7 @@ button.cam-chip.active b{background:rgba(255,255,255,.25);color:#fff}
     el.hidden = true;
     var html = bannerHtml(tab) + itemsHtml(tab) + highlightsHtml(tab) + chartBlockHtml(tab);
     if (tab.id === 'dec-high1') {
-      html += appleBlockHtml(tab, data) + decEnsembleHtml(tab);
+      html += x6CompareHtml(data) + appleBlockHtml(tab, data) + decEnsembleHtml(tab);
     } else {
       html += janSharedHtml(data);
     }

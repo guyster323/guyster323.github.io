@@ -8,3 +8,12 @@
 - 자동 갱신(6시간마다): `workflows/ski-weather-update.yml` → 이 파일을 저장소 루트의 `.github/workflows/` 로 옮기면 GitHub Actions가 6시간마다 `data/weather.json`을 갱신합니다. (`.github/workflows` 파일 푸시에는 `workflows` 쓰기 권한이 필요합니다.)
 
 이 페이지에는 일정 날짜 · 숙소명 · 무료취소 마감일 · 날씨 정보만 담습니다.
+
+## 🏂 X6+ 시즌권 6개 스키장 비교 (`x6_compare`)
+
+12/27~30 첫 번째 탭에 「🏂 X6+ 시즌권 6곳 주간(09~17시) 날씨 · 숙소 비교」 블록을 표시합니다.
+
+- 대상: 하이원리조트 · 모나용평 · 웰리힐리파크 · 알펜시아 리조트 · 엘리시안 강촌 · 지산 포레스트 리조트
+- 날씨: `update_weather.py`가 6시간마다 Open-Meteo 시간별 예보(ECMWF IFS 025 · GFS seamless)로 12/27~30 09:00~17:00 KST 구간을 갱신 (최저·최고·평균기온, 최저 체감, 최대 풍속·돌풍, 강수·적설, 하늘, 신호등)
+- 숙소: `weather.json`의 `x6_compare.lodging`에 보존되는 기준 시점 스냅샷 (성인 4인 · 12/27~30 3박 · 스키장 내 리조트만 · 즉시 예매 가능 최저가 상위 3곳 가격 표시, 나머지는 `—`). 개인정보·예약 계정 정보 없음, 자동 갱신 대상 아님
+- Apple Weather: `update_apple_weather.py`가 6개 스키장 10일 일별 예보도 함께 갱신 (`apple_weather`의 `welli` · `alpensia` · `elysian` · `jisan` 키 추가)
