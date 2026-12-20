@@ -298,6 +298,93 @@ CCTV = {
     },
 }
 
+# 1/10~13 (3박 · 성인 4인) 스키장 내 리조트 NOL 조회 (2026-12-20 밤 KST)
+# 개인정보·예약 계정 정보 없음. 가격은 OTA(NOL) 표시 총액(3박, 성인 4인, 세금·봉사료 포함 표시가).
+JAN_LODGING = {
+    "as_of_kst": "2026-12-20T22:30:00+09:00",
+    "checkin": "2027-01-10",
+    "checkout": "2027-01-13",
+    "nights": 3,
+    "guests": 4,
+    "basis": "스키장 내(직영) 리조트·콘도·호텔 · 성인 4인 · 3박 · 세금·봉사료 포함 표시 총액",
+    "source_note": "NOL(야놀자) 2026-12-20 밤 조회(성인 4인, 1/10~13) · 회원가/쿠폰할인 표시가 기준(비로그인 시 소액 차이 가능)",
+    "by_tab": {
+        "jan-high1": {
+            "resort_key": "high1", "resort": "하이원리조트",
+            "items": [
+                {
+                    "property": "하이원 그랜드 호텔 컨벤션타워", "room": "슈페리어 더블온돌 SDO (기준 4인 / 최대 4인)", "product": "라이브특가★",
+                    "status": "available",
+                    "price_total": 1084680, "price_total_label": "1,084,680원",
+                    "per_night": 361560, "per_night_label": "361,560원",
+                    "cancel": "무료취소 01.03(일) 00:00 전까지",
+                    "url": "https://nol.yanolja.com/stay/domestic/10058021",
+                    "note": "리프트권 3시간권 2매 or 워터월드 2매 + 웰컴드링크 2인 + 할인권 6종 포함 · 워터월드 패키지 1,102,620원 · 리프트 패키지 1,225,440원",
+                },
+                {
+                    "property": "하이원 리조트 힐콘도", "room": "힐콘도 슈페리어 HSR (기준 4인 / 최대 6인)", "product": "라이브특가★초강력특가",
+                    "status": "available", "planned": True,
+                    "price_total": 1106200, "price_total_label": "1,106,200원",
+                    "per_night": 368733, "per_night_label": "368,733원",
+                    "cancel": "무료취소 01.03(일) 00:00 전까지",
+                    "url": "https://nol.yanolja.com/stay/domestic/10058019",
+                    "note": "예정 숙소 · 4인 기준 예매 가능한 객실은 이 객실 1종",
+                },
+                {
+                    "property": "하이원 리조트 마운틴 PLUS콘도", "room": "마운틴콘도 테라스 스위트 MTS (기준 6인 / 최대 8인)", "product": "Room only",
+                    "status": "available",
+                    "price_total": 1474875, "price_total_label": "1,474,875원",
+                    "per_night": 491625, "per_night_label": "491,625원",
+                    "cancel": "무료취소 01.03(일) 00:00 전까지",
+                    "url": "https://nol.yanolja.com/stay/domestic/10058018",
+                    "note": "단 1개 남음 · 워터월드 패키지 1,695,675원 · 리프트 패키지 1,839,195원",
+                },
+                {
+                    "property": "하이원 리조트 밸리콘도", "room": "전 객실", "product": "—",
+                    "status": "soldout",
+                    "price_total": None, "price_total_label": "—",
+                    "per_night": None, "per_night_label": "—",
+                    "cancel": "—",
+                    "url": "https://nol.yanolja.com/stay/domestic/10058020",
+                    "note": "성인 4인 · 1/10~13 3박 예약마감",
+                },
+            ],
+        },
+        "jan-yongpyong": {
+            "resort_key": "yongpyong", "resort": "모나용평",
+            "items": [
+                {
+                    "property": "모나 용평리조트", "room": "타워콘도 18평 온돌 (기준 4인 / 최대 4인)", "product": "초강력특가 룸온리",
+                    "status": "available",
+                    "price_total": 472454, "price_total_label": "472,454원",
+                    "per_night": 157484, "per_night_label": "157,484원",
+                    "cancel": "무료취소 01.05(화) 17:00 전까지",
+                    "url": "https://nol.yanolja.com/stay/domestic/10045138",
+                    "note": "단 1개 남음 · 정상가 492,300원 → 4% 회원가",
+                },
+                {
+                    "property": "모나 용평리조트", "room": "빌라콘도 28평 더블 (기준 4인 / 최대 4인)", "product": "초강력특가 룸온리",
+                    "status": "available",
+                    "price_total": 603186, "price_total_label": "603,186원",
+                    "per_night": 201062, "per_night_label": "201,062원",
+                    "cancel": "무료취소 01.05(화) 17:00 전까지",
+                    "url": "https://nol.yanolja.com/stay/domestic/10045138",
+                    "note": "단 1개 남음 · 정상가 625,700원 → 3% 회원가",
+                },
+                {
+                    "property": "모나 용평리조트 그린피아콘도", "room": "25·38평 전 객실 (기준 4~6인)", "product": "—",
+                    "status": "soldout", "planned": True,
+                    "price_total": None, "price_total_label": "—",
+                    "per_night": None, "per_night_label": "—",
+                    "cancel": "—",
+                    "url": "https://nol.yanolja.com/stay/domestic/10045138",
+                    "note": "예정 숙소 · NOL에서는 즉시 확정 가능한 객실 없음(대기예약 상품만 표시, 확정 아님)",
+                },
+            ],
+        },
+    },
+}
+
 ATTR_APPLE = "[&#xF8FF; Weather](https://developer.apple.com/weatherkit/data-source-attribution/)"
 KMA_OUTLOOK_URL = "https://www.weather.go.kr/w/climate/prediction.do"
 
@@ -1261,6 +1348,7 @@ def main():
         "errors": errors,
         "apple_weather": apple,
         "cctv": CCTV,
+        "jan_lodging": JAN_LODGING,
         "tabs": [dec_tab, jan_hi_tab, jan_yp_tab],
         "jan_shared": jan_shared,
         "x6_compare": x6_compare,

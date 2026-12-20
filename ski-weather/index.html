@@ -196,6 +196,15 @@ button.cam-chip.active b{background:rgba(255,255,255,.25);color:#fff}
 .cam-ext-cams{margin-top:12px;padding-top:10px;border-top:1px dashed var(--line)}
 .cam-ext-cams-title{font-size:.72rem;font-weight:800;color:#1e3a5f;margin-bottom:7px}
 .cam-ext-cams-title small{font-size:.6rem;font-weight:600;color:var(--muted);margin-left:4px}
+/* 탭별 예정 숙소 카드 */
+.stay-card{display:flex;align-items:center;gap:12px;background:linear-gradient(135deg,#eef6ff 0%,#f8fbff 100%);border:1px solid #bfdbfe;border-radius:16px;padding:13px 14px}
+.stay-card-ico{flex:0 0 auto;width:44px;height:44px;border-radius:13px;background:#dbeafe;display:flex;align-items:center;justify-content:center;font-size:1.3rem;line-height:1}
+.stay-card-body{min-width:0;flex:1}
+.stay-card-kicker{font-size:.62rem;font-weight:800;color:#1d4ed8;letter-spacing:.02em}
+.stay-card-name{font-size:1.05rem;font-weight:800;letter-spacing:-.01em;line-height:1.25;margin-top:1px;word-break:keep-all}
+.stay-card-meta{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.stay-chip{display:inline-flex;align-items:center;gap:4px;font-size:.66rem;font-weight:800;padding:3px 8px;border-radius:999px;background:#fff;border:1px solid var(--line);color:#1e3a5f;white-space:nowrap}
+.stay-chip.cancel{background:#fef3c7;border-color:#fde68a;color:#7c4a03}
 
 /* ---------- 푸터 ---------- */
 .footer{margin-top:22px;font-size:.66rem;color:var(--muted);display:flex;flex-direction:column;gap:5px;text-align:center;padding:0 6px;line-height:1.5}
@@ -603,7 +612,7 @@ details.x6-details[open] summary::before{content:'▾ '}
   function fmtMM(v) { return v == null ? '—' : (Math.round(v * 10) / 10).toFixed(1) + 'mm'; }
   function fmtCM(v) { return v == null ? '—' : (Math.round(v * 10) / 10).toFixed(1) + 'cm'; }
 
-  function x6CompareHtml(data) {
+  function x6CompareHtml(tab, data) {
     var x = data.x6_compare;
     if (!x || !x.resorts || !x.resorts.length) return '';
     var lod = x.lodging || {};
@@ -682,6 +691,7 @@ details.x6-details[open] summary::before{content:'▾ '}
     out += '</tbody></table></div></details>';
 
     // ---- 표 2: 숙소 최저가 ----
+    out += '<div style="margin-top:12px">' + stayCardHtml(tab) + '</div>';
     out += '<div class="model-head" style="margin-top:12px"><span class="model-name">🏨 스키장 내 리조트 4인 숙소 최저가</span><span class="pill">' + esc(lod.checkin || '') + ' ~ ' + esc(lod.checkout || '') + ' · ' + (lod.nights || 3) + '박 · 성인 ' + (lod.guests || 4) + '인</span></div>';
     if (top3.length) {
       out += '<p class="lod-sum">최저가 Top 3: ' + top3.map(function (t) { return esc(t.resort) + ' <b>' + esc(t.price_total_label) + '</b>'; }).join(' → ') + '</p>';
@@ -735,12 +745,66 @@ details.x6-details[open] summary::before{content:'▾ '}
     el.hidden = true;
     var html = bannerHtml(tab) + itemsHtml(tab) + highlightsHtml(tab) + chartBlockHtml(tab);
     if (tab.id === 'dec-welli') {
-      html += x6CompareHtml(data) + appleBlockHtml(tab, data) + decEnsembleHtml(tab);
+      html += x6CompareHtml(tab, data) + appleBlockHtml(tab, data) + decEnsembleHtml(tab);
     } else {
-      html += janSharedHtml(data);
+      html += janLodgingHtml(tab, data) + janSharedHtml(data);
     }
     el.innerHTML = html;
     return el;
+  }
+
+  // ---------------- 탭별 숙박 ----------------
+  function stayCardHtml(tab) {
+    var name = ((tab.title || '') + ' ' + (tab.stay || '')).trim();
+    var chips = '';
+    if (tab.kicker) chips += '<span class="stay-chip">📅 ' + esc(tab.kicker) + '</span>';
+    if (tab.cancel) chips += '<span class="stay-chip cancel">⏳ ' + esc(tab.cancel) + '</span>';
+    return '<div class="stay-card">' +
+      '<div class="stay-card-ico" aria-hidden="true">🛏️</div>' +
+      '<div class="stay-card-body">' +
+        '<div class="stay-card-kicker">예정 숙소</div>' +
+        '<div class="stay-card-name">' + esc(name) + '</div>' +
+        '<div class="stay-card-meta">' + chips + '</div>' +
+      '</div>' +
+    '</div>';
+  }
+
+  function janLodgingHtml(tab, data) {
+    var jl = data.jan_lodging;
+    if (!jl || !jl.by_tab) return '';
+    var grp = jl.by_tab[tab.id];
+    if (!grp) return '';
+    var items = (grp.items || []).slice();
+    var avail = items.filter(function (it) { return it.status === 'available'; })
+      .sort(function (a, b) { return (a.price_total || 0) - (b.price_total || 0); });
+    var rest = items.filter(function (it) { return it.status !== 'available'; });
+    var rows = avail.concat(rest);
+    var out = '<div class="block" id="lodging-' + esc(tab.id) + '">';
+    out += '<div class="block-head"><h3>🏨 숙박 <small>' + esc(tab.kicker || '') + '</small></h3><span class="pill">' + (jl.guests || 4) + '인 · ' + (jl.nights || 3) + '박</span></div>';
+    out += stayCardHtml(tab);
+    out += '<div class="model-head" style="margin-top:12px"><span class="model-name">🔎 ' + esc(grp.resort || tab.title) + ' 숙소 현재 예매 가능 여부 · 최저가</span><span class="pill">NOL 조회 ' + esc(fmtKst(jl.as_of_kst)) + ' KST</span></div>';
+    out += '<div class="table-scroll"><table class="rtable"><thead><tr>' +
+      '<th>숙소 · 객실</th><th>3박 총액<small>세금·봉사료 포함 표시가</small></th><th>1박 환산</th><th>취소 규정</th><th>예매 상태</th>' +
+      '</tr></thead><tbody>';
+    rows.forEach(function (it) {
+      var ok = it.status === 'available';
+      var badge = it.planned ? '<span class="badge-rank">예정 숙소</span>' : '';
+      var propHtml = it.url ? '<a href="' + esc(it.url) + '" target="_blank" rel="noopener">' + esc(it.property) + ' ↗</a>' : esc(it.property);
+      var priceMain = ok ? esc(it.price_total_label || '—') : '—';
+      var priceSub = ok ? esc(it.product || '') : '3박 예약 불가';
+      var statusPill = ok ? '<span class="lv-pill lv-good">예매가능</span>' : '<span class="lv-pill lv-danger">예약마감</span>';
+      out += '<tr class="' + (ok ? '' : 'row-flag') + '">' +
+        '<td class="cell-lead" data-label="숙소 · 객실">' + cell(badge + propHtml, esc(it.room || '')) + '</td>' +
+        '<td data-label="3박 총액">' + cell(priceMain, priceSub) + '</td>' +
+        '<td data-label="1박 환산">' + cell(ok ? esc(it.per_night_label || '—') : '—', '') + '</td>' +
+        '<td data-label="취소 규정">' + cell(esc(it.cancel || '—'), '') + '</td>' +
+        '<td data-label="예매 상태"><span class="cell"><span class="v">' + statusPill + '</span><span class="s">' + esc(it.note || '') + '</span></span></td>' +
+        '</tr>';
+    });
+    out += '</tbody></table></div>';
+    out += '<p class="footnote">' + esc(jl.basis || '') + ' · 조회 ' + esc(fmtKst(jl.as_of_kst)) + ' KST · ' + esc(jl.source_note || '') + ' · 숙소 가격은 자동 갱신되지 않으며 기준 시점 스냅샷입니다.</p>';
+    out += '</div>';
+    return out;
   }
 
   // ---------------- 차트 (SVG) ----------------

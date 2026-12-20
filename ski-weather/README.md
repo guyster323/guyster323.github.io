@@ -7,6 +7,8 @@
 - 배너: `assets/banner-welli.jpg` (웰리힐리), `assets/banner-high1.jpg`, `assets/banner-yongpyong.jpg`
 - 실시간 CCTV(탭별로 해당 스키장만 표시): 웰리힐리파크 탭 `dec-welli` → 공식 HLS 웹캠 6대(직접 재생) · 하이원 탭 `jan-high1` → HTTPS 보안 정책상 직접 재생 불가(HTTP·1935 포트 전용) → 공식 웹캠 페이지·지점별 창 바로가기 카드 · 모나용평 탭 `jan-yongpyong` → 공식 HLS 웹캠 7대(직접 재생)
 
+- 숙박(탭별): `dec-welli` → 예정 숙소(웰리힐리파크 스위트B) + 「X6+ 시즌권 6곳 주간(09~17시) 날씨 · 숙소 비교」 블록(`x6_compare`, 12/27~30 전용, 이 탭에만 표시) · `jan-high1` → 예정 숙소(하이원 힐콘도) + 1/10~13(3박 · 성인 4인) 하이원리조트 숙소 NOL 현재 예매 가능 여부·최저가 표(`jan_lodging`) · `jan-yongpyong` → 예정 숙소(모나용평 그린피아) + 1/10~13 모나용평 숙소 NOL 현재 예매 가능 여부·최저가 표. 예정 숙소 카드에는 예약 사이트명·결제 금액·결제일을 담지 않습니다.
+
 - 주소: <https://guyster323.github.io/ski-weather/>
 - 데이터: `data/weather.json` — Open-Meteo(ECMWF IFS 51앙상블 · GFS 31앙상블 · 시간별 예보), 최근 10년 ERA5 실측 기후, Apple Weather 10일 예보
 - 갱신: `python3 ski-weather/scripts/update_weather.py` (표준 라이브러리만 사용, `apple_weather` 블록은 보존)
