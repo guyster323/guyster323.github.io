@@ -690,7 +690,7 @@ def x6_day_signal(s):
 def x6_signal_text(level, flags, s, s_gfs):
     """신호 사유 한 줄 (짧게). 값은 ECMWF·GFS 중 나쁜 쪽."""
     if level == "good":
-        return "한파·강풍·비 위험 낳음"
+        return "한파·강풍·비 위험 낮음"
     fset = set(flags)
     p = s or {}
     g = s_gfs or {}
