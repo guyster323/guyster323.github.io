@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b2d55">
 <title>⛷️ 스키장 일정 기상 대시보드</title>
-<meta name="description" content="웰리힐리파크·하이원·모나용평 스키 여행 일정의 시간대별 기온·돌풍, ECMWF·GFS 앙상블, 10년 실측 기후, 실시간 CCTV를 6시간마다 자동 갱신">
+<meta name="description" content="웰리힐리파크·하이원 스키 여행 일정의 시간대별 기온·돌풍, ECMWF·GFS 앙상블, 10년 실측 기후, 실시간 CCTV를 6시간마다 자동 갱신">
 <meta property="og:title" content="⛷️ 스키장 일정 기상 대시보드">
-<meta property="og:description" content="웰리힐리파크 · 하이원 · 모나용평 스키 여행 일정 날씨 대시보드">
+<meta property="og:description" content="웰리힐리파크 · 하이원 스키 여행 일정 날씨 대시보드">
 <meta property="og:image" content="https://guyster323.github.io/ski-weather/assets/banner-welli.jpg">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%9B%B7%EF%B8%8F%3C/text%3E%3C/svg%3E">
 <style>
@@ -37,7 +37,7 @@ h1,h2,h3,p{margin:0}
 
 /* ---------- 일정 탭 ---------- */
 .tabs-wrap{position:sticky;top:0;z-index:40;background:rgba(240,246,252,.94);backdrop-filter:saturate(1.5) blur(10px);-webkit-backdrop-filter:saturate(1.5) blur(10px);border-bottom:1px solid var(--line);padding:7px 10px}
-.tabs{max-width:1080px;margin:0 auto;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.tabs{max-width:1080px;margin:0 auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
 .tab{display:flex;flex-direction:column;gap:1px;padding:7px 6px;border-radius:14px;border:1.5px solid var(--line);background:#fff;cursor:pointer;text-align:left;min-width:0;transition:background .15s,border-color .15s,color .15s}
 .tab .tab-label{display:flex;align-items:center;gap:3px;font-size:.7rem;font-weight:800;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tab small{font-size:.6rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
@@ -304,7 +304,7 @@ details.x6-details[open] summary::before{content:'▾ '}
   <div class="hero-in">
     <div>
       <h1>⛷️ 스키장 일정 기상 대시보드</h1>
-      <p class="hero-sub">웰리힐리파크 · 하이원 · 모나용평 · ECMWF/GFS 앙상블 · 6시간 자동 갱신</p>
+      <p class="hero-sub">웰리힐리파크 · 하이원 · ECMWF/GFS 앙상블 · 6시간 자동 갱신</p>
     </div>
     <div class="hero-badges">
       <span class="badge" id="updated-badge">⏱ 불러오는 중…</span>
@@ -552,7 +552,7 @@ details.x6-details[open] summary::before{content:'▾ '}
     var js = data.jan_shared;
     if (!js) return '';
     var t = js.gfs_table;
-    var out = '<div class="block"><div class="block-head"><h3>📊 ' + esc(t.title) + ' <small>1/10~13 · 하이원 vs 모나용평</small></h3></div>';
+    var out = '<div class="block"><div class="block-head"><h3>📊 ' + esc(t.title) + ' <small>1/10~13 · 하이원</small></h3></div>';
     if (t.locs && t.locs[0].days && t.locs[0].days.length) {
       var byLoc = {};
       t.locs.forEach(function (l) { var m = {}; (l.days || []).forEach(function (d) { m[d.date] = d; }); byLoc[l.key] = { loc: l, byDate: m }; });
@@ -1071,8 +1071,8 @@ details.x6-details[open] summary::before{content:'▾ '}
   }
 
   // ---------------- 실시간 CCTV ----------------
-  // 선택한 탭에 해당하는 스키장 웹캠만 표시 (dec-welli → 웰리힐리 / jan-high1 → 하이원 / jan-yongpyong → 모나용평)
-  var CCTV_TAB_MAP = { 'dec-welli': 'welli', 'jan-high1': 'high1', 'jan-yongpyong': 'yongpyong' };
+  // 선택한 탭에 해당하는 스키장 웹캠만 표시 (dec-welli → 웰리힐리 / jan-high1 → 하이원)
+  var CCTV_TAB_MAP = { 'dec-welli': 'welli', 'jan-high1': 'high1' };
   var cctvData = null;
   var cctvActiveKey = null;
   var hlsState = {};
@@ -1176,7 +1176,7 @@ details.x6-details[open] summary::before{content:'▾ '}
     }
   }
 
-  // HLS 스트림 (웰리힐리파크·모나용평): CORS 허용 확인됨 → 직접 재생
+  // HLS 스트림 (웰리힐리파크): CORS 허용 확인됨 → 직접 재생
   function setupHlsBlock(key, r) {
     var st = hlsState[key] = { hls: null, current: null, started: false, suspended: false, pageUrl: r.page_url };
     var chips = document.querySelectorAll('#cam-chips-' + key + ' .cam-chip');

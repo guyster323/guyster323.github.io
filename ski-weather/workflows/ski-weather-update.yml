@@ -1,6 +1,6 @@
 name: ski-weather update
 
-# 하이원 · 모나용평 스키장 날씨 대시보드 데이터(data/weather.json) 자동 갱신
+# 웰리힐리파크 · 하이원 스키장 날씨 대시보드 데이터(data/weather.json) 자동 갱신
 # 6시간마다 (UTC 00/06/12/18시 = KST 09/15/21/03시) + 수동 실행(workflow_dispatch)
 
 on:

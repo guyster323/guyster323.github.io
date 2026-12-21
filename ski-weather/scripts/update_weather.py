@@ -4,9 +4,9 @@
 스키장 일정 기상 대시보드 - 데이터 갱신 스크립트 (schema v2)
 
 - Open-Meteo Ensemble API: ECMWF IFS 025(51개 앙상블) · GFS(31개 앙상블) 일별 예보
-  -> 웰리힐리 베이스(37.486, 128.248) / 웰리힐리 정상(37.480, 128.244) / 하이원(37.206, 128.836) / 모나용평(37.643, 128.680)
+  -> 웰리힐리 베이스(37.486, 128.248) / 웰리힐리 정상(37.480, 128.244) / 하이원 베이스(37.206, 128.836) / 하이원 정상(37.185, 128.836)
 - Open-Meteo Forecast API: 12/27~30 구간 시간별 기온·풍속·돌풍·강수·적설 (ECMWF, GFS)
-- 첫 번째 탭(dec-welli): 12/27~30 웰리힐리파크 스위트B (베이스 573m · 정상 896m)
+- 일정 탭: 첫 번째 dec-welli(12/27~30 웰리힐리파크 스위트B, 베이스 573m · 정상 896m) · 두 번째 jan-high1(1/10~13 하이원 힐콘도)
 - 최근 10년(2016~2025) 1/10~13 실측 기후 통계(ERA5)는 아래 상수에 고정 보관
 - `apple_weather` 블록은 건드리지 않고 기존 data/weather.json 값을 그대로 보존
 - 표준 라이브러리만 사용 · GitHub Actions(6시간마다)에서 실행
@@ -56,7 +56,6 @@ LOCATIONS = {
     "welli_peak": {"label": "웰리힐리 정상", "short": "정상", "resort": "웰리힐리", "lat": 37.480, "lon": 128.244, "elevation_m": 896},
     "high1_base": {"label": "하이원 베이스", "short": "베이스", "resort": "하이원", "lat": 37.206, "lon": 128.836, "elevation_m": 793},
     "high1_peak": {"label": "하이원 정상", "short": "정상", "resort": "하이원", "lat": 37.185, "lon": 128.836, "elevation_m": 1132},
-    "yongpyong": {"label": "모나용평", "short": "모나용평", "resort": "모나용평", "lat": 37.643, "lon": 128.680, "elevation_m": 763},
 }
 
 # ---- 🏂 X6+ 시즌권 6개 스키장 주간(09:00~17:00 KST) 비교 ----
@@ -223,19 +222,12 @@ CLIMATOLOGY_10Y = {
             "warm3_pct": 5, "warm3_days": 2, "cold15_pct": 38, "cold15_days": 15,
             "gust15_pct": 35, "gust15_days": 14, "gust_max_ms": 23.1, "snow_avg_cm": 0.18,
         },
-        {
-            "key": "yongpyong", "label": "모나용평", "resort": "모나용평", "elevation_m": 763,
-            "tmin_avg": -10.7, "tmin_min": -20.9, "tmax_avg": -2.1, "tmax_max": 10.1,
-            "warm3_pct": 20, "warm3_days": 8, "cold15_pct": 25, "cold15_days": 10,
-            "gust15_pct": 62, "gust15_days": 25, "gust_max_ms": 27.1, "snow_avg_cm": 0.07,
-        },
     ],
 }
 
 # 공식 웹캠/CCTV (2026-12-20 확인)
 # - 웰리힐리파크: https://live.wellihillipark.com/wellihillipark/_definst_/camNN.stream/playlist.m3u8 → HTTP 200, Access-Control-Allow-Origin: * (직접 재생 가능)
 #   공식 페이지(https://www.wellihillipark.com/home/customer/webcam)의 CAM 01~06 → 스트림 cam02~cam07
-# - 모나용평: https://live.yongpyong.co.kr/camXX/index.m3u8 → HTTP 200, Access-Control-Allow-Origin: * (직접 재생 가능)
 # - 하이원: http://59.30.12.195:1935/live/_definst_/chN.stream/playlist.m3u8 (HTTP 전용 · 1935 포트 → HTTPS 페이지 직접 임베드 불가) → 공식 웹캠 안내 카드
 #   공식 페이지 https://www.high1.com/ski/slopeView.do?key=748&mode=p 는 지점별 팝업을 http://www.high1.com/webcam/pop_webcam.do?ch=N 로 연다(팝업이 HTTPS면 내부 HTTP 스트림이 차단되므로 팝업 링크도 http 유지)
 CCTV = {
@@ -250,21 +242,6 @@ CCTV = {
             {"id": "CAM 04", "name": "정상광장 (정상 광장)", "url": "https://live.wellihillipark.com/wellihillipark/_definst_/cam05.stream/playlist.m3u8"},
             {"id": "CAM 05", "name": "고카트 패밀리 (D+·S2)", "url": "https://live.wellihillipark.com/wellihillipark/_definst_/cam06.stream/playlist.m3u8"},
             {"id": "CAM 06", "name": "워터파크전경 (워터플래닛)", "url": "https://live.wellihillipark.com/wellihillipark/_definst_/cam07.stream/playlist.m3u8"},
-        ],
-    },
-    "yongpyong": {
-        "name": "모나용평",
-        "embeddable": True,
-        "page_url": "https://www.yongpyong.co.kr/kor/guide/realTimeNews/ypResortWebcam.do",
-        "mobile_url": "https://www.yongpyong.co.kr/mobile/kor/realTime/ypResortWebcam.do",
-        "cams": [
-            {"id": "01", "name": "베이스전경 / 레드 슬로프", "url": "https://live.yongpyong.co.kr/cam08/index.m3u8"},
-            {"id": "02", "name": "핑크 슬로프", "url": "https://live.yongpyong.co.kr/cam10/index.m3u8"},
-            {"id": "03", "name": "옐로우 슬로프", "url": "https://live.yongpyong.co.kr/cam11/index.m3u8"},
-            {"id": "04", "name": "메가그린 슬로프", "url": "https://live.yongpyong.co.kr/cam04/index.m3u8"},
-            {"id": "05", "name": "발왕산 氣 스카이워크", "url": "https://live.yongpyong.co.kr/cam01/index.m3u8"},
-            {"id": "06", "name": "발왕산 천년주목숲길", "url": "https://live.yongpyong.co.kr/cam02/index.m3u8"},
-            {"id": "07", "name": "모나용평 진입로", "url": "https://live.yongpyong.co.kr/cam05/index.m3u8"},
         ],
     },
     "high1": {
@@ -350,42 +327,12 @@ JAN_LODGING = {
                 },
             ],
         },
-        "jan-yongpyong": {
-            "resort_key": "yongpyong", "resort": "모나용평",
-            "items": [
-                {
-                    "property": "모나 용평리조트", "room": "타워콘도 18평 온돌 (기준 4인 / 최대 4인)", "product": "초강력특가 룸온리",
-                    "status": "available",
-                    "price_total": 472454, "price_total_label": "472,454원",
-                    "per_night": 157484, "per_night_label": "157,484원",
-                    "cancel": "무료취소 01.05(화) 17:00 전까지",
-                    "url": "https://nol.yanolja.com/stay/domestic/10045138",
-                    "note": "단 1개 남음 · 정상가 492,300원 → 4% 회원가",
-                },
-                {
-                    "property": "모나 용평리조트", "room": "빌라콘도 28평 더블 (기준 4인 / 최대 4인)", "product": "초강력특가 룸온리",
-                    "status": "available",
-                    "price_total": 603186, "price_total_label": "603,186원",
-                    "per_night": 201062, "per_night_label": "201,062원",
-                    "cancel": "무료취소 01.05(화) 17:00 전까지",
-                    "url": "https://nol.yanolja.com/stay/domestic/10045138",
-                    "note": "단 1개 남음 · 정상가 625,700원 → 3% 회원가",
-                },
-                {
-                    "property": "모나 용평리조트 그린피아콘도", "room": "25·38평 전 객실 (기준 4~6인)", "product": "—",
-                    "status": "soldout", "planned": True,
-                    "price_total": None, "price_total_label": "—",
-                    "per_night": None, "per_night_label": "—",
-                    "cancel": "—",
-                    "url": "https://nol.yanolja.com/stay/domestic/10045138",
-                    "note": "예정 숙소 · NOL에서는 즉시 확정 가능한 객실 없음(대기예약 상품만 표시, 확정 아님)",
-                },
-            ],
-        },
     },
 }
 
 ATTR_APPLE = "[&#xF8FF; Weather](https://developer.apple.com/weatherkit/data-source-attribution/)"
+# apple_weather 에 유지할 키 (일정 탭: high1 / X6+ 6개 스키장 비교: welli·alpensia·elysian·jisan)
+APPLE_KEYS = ("high1", "welli", "alpensia", "elysian", "jisan")
 KMA_OUTLOOK_URL = "https://www.weather.go.kr/w/climate/prediction.do"
 
 
@@ -1085,7 +1032,7 @@ def build_dec_tab(ensemble, hourly, apple_exists, now_kst, errors):
 
 def build_jan_shared(ensemble):
     gfs_hi = stats_for_dates(ensemble.get("high1_base_gfs", {}).get("daily"), TRIP_JAN_DATES)
-    gfs_yp = stats_for_dates(ensemble.get("yongpyong_gfs", {}).get("daily"), TRIP_JAN_DATES)
+    gfs_peak = stats_for_dates(ensemble.get("high1_peak_gfs", {}).get("daily"), TRIP_JAN_DATES)
 
     # 차트용 일별 시계열 (1/1 ~ 1/22 범위에서 API가 준 날짜 전부)
     def series_range(daily):
@@ -1095,34 +1042,37 @@ def build_jan_shared(ensemble):
         return stats_for_dates(daily, times)
 
     hi_series = series_range(ensemble.get("high1_base_gfs", {}).get("daily"))
-    yp_series = series_range(ensemble.get("yongpyong_gfs", {}).get("daily"))
+    hi_peak_series = series_range(ensemble.get("high1_peak_gfs", {}).get("daily"))
 
     # 하이라이트
     highlights = []
-    if gfs_hi and gfs_yp:
-        tmins = [d["tmin_med"] for d in gfs_hi + gfs_yp if d.get("tmin_med") is not None]
-        tmaxs = [d["tmax_med"] for d in gfs_hi + gfs_yp if d.get("tmax_med") is not None]
-        highlights.append({
-            "icon": "❄️",
-            "text": f"GFS 1/10~13 · 최저 중앙값 {min(tmins):.1f}~{max(tmins):.1f}°C · 최고 {min(tmaxs):.1f}~{max(tmaxs):.1f}°C",
-        })
-        prcp = [d["precip_pct"] for d in gfs_hi + gfs_yp if d.get("precip_pct") is not None]
-        rain = [d["rain_risk_pct"] for d in gfs_hi + gfs_yp if d.get("rain_risk_pct") is not None]
-        highlights.append({
-            "icon": "🌧️",
-            "text": f"강수 ≥1mm {min(prcp)}~{max(prcp)}% · 비 섞임 위험 {min(rain)}~{max(rain)}% → 1월 초 단기예보 확인",
-        })
+    if gfs_hi:
+        tmins = [d["tmin_med"] for d in gfs_hi if d.get("tmin_med") is not None]
+        tmaxs = [d["tmax_med"] for d in gfs_hi if d.get("tmax_med") is not None]
+        if tmins and tmaxs:
+            highlights.append({
+                "icon": "❄️",
+                "text": f"GFS 1/10~13 · 최저 중앙값 {min(tmins):.1f}~{max(tmins):.1f}°C · 최고 {min(tmaxs):.1f}~{max(tmaxs):.1f}°C",
+            })
+        prcp = [d["precip_pct"] for d in gfs_hi if d.get("precip_pct") is not None]
+        rain = [d["rain_risk_pct"] for d in gfs_hi if d.get("rain_risk_pct") is not None]
+        if prcp and rain:
+            highlights.append({
+                "icon": "🌧️",
+                "text": f"강수 ≥1mm {min(prcp)}~{max(prcp)}% · 비 섞임 위험 {min(rain)}~{max(rain)}% → 1월 초 단기예보 확인",
+            })
 
     clim = {c["key"]: c for c in CLIMATOLOGY_10Y["locations"]}
-    hi_g = max(clim["high1_base"]["gust15_pct"], clim["high1_peak"]["gust15_pct"])
-    yp_g = clim["yongpyong"]["gust15_pct"]
+    hi_base = clim["high1_base"]
+    hi_peak = clim["high1_peak"]
+    hi_gust_loc = hi_peak if hi_peak["gust15_pct"] >= hi_base["gust15_pct"] else hi_base
     highlights.append({
         "icon": "💨",
-        "text": f"10년 실측 돌풍 15m/s↑ · 모나용평 {yp_g}% (최대 {clim['yongpyong']['gust_max_ms']}m/s) ↔ 하이원 {clim['high1_peak']['gust15_pct']}~{hi_g}%",
+        "text": f"10년 실측 돌풍 15m/s↑ · 하이원 정상 {hi_peak['gust15_pct']}% · 베이스 {hi_base['gust15_pct']}% (최대 {hi_gust_loc['gust_max_ms']}m/s)",
     })
     highlights.append({
         "icon": "🏔️",
-        "text": f"10년 실측 영상 3°C↑ · 하이원 정상 {clim['high1_peak']['warm3_pct']}% · 베이스 {clim['high1_base']['warm3_pct']}% · 모나용평 {clim['yongpyong']['warm3_pct']}%",
+        "text": f"10년 실측 영상 3°C↑ · 하이원 정상 {hi_peak['warm3_pct']}% · 베이스 {hi_base['warm3_pct']}%",
     })
 
     jan_shared = {
@@ -1132,7 +1082,6 @@ def build_jan_shared(ensemble):
             "dates": TRIP_JAN_DATES,
             "locs": [
                 {"key": "high1_base", "label": "하이원", "elevation_m": LOCATIONS["high1_base"]["elevation_m"], "days": gfs_hi},
-                {"key": "yongpyong", "label": "모나용평", "elevation_m": LOCATIONS["yongpyong"]["elevation_m"], "days": gfs_yp},
             ],
         },
         "climatology": CLIMATOLOGY_10Y,
@@ -1141,38 +1090,22 @@ def build_jan_shared(ensemble):
         "kma_note": "기상청 1개월 전망은 매주 목요일 발표",
         "next_update_note": "6시간마다 자동 갱신 · 1/10~13은 1월 1일 전후 단기·중기예보가 나오면 정확도가 크게 올라갑니다.",
     }
-    return jan_shared, hi_series, yp_series, gfs_hi, gfs_yp
+    return jan_shared, hi_series, hi_peak_series, gfs_hi, gfs_peak
 
 
-def build_jan_tab(which, jan_shared, hi_series, yp_series, gfs_hi, gfs_yp, ensemble):
-    """which: 'high1' | 'yongpyong'"""
+def build_jan_tab(jan_shared, hi_series, hi_peak_series, gfs_hi, gfs_peak):
+    """1/10~13 하이원 탭"""
     clim = {c["key"]: c for c in CLIMATOLOGY_10Y["locations"]}
-    if which == "high1":
-        resort_key = "high1_base"
-        peak_key = "high1_peak"
-        gfs_days = gfs_hi
-        gfs_peak_days = stats_for_dates(ensemble.get("high1_peak_gfs", {}).get("daily"), TRIP_JAN_DATES)
-        series = hi_series
-        other_series = yp_series
-        other_label = "모나용평"
-        clim_locs = [clim["high1_base"], clim["high1_peak"]]
-        tab_id, tab_label, tab_sub = "jan-high1", "1/10~13 하이원", "힐콘도·취소 ~1/2·3"
-        stay, cancel = "힐콘도", "무료취소 ~1/2 · 1/3"
-        banner, banner_alt = "assets/banner-high1.jpg", "눈 덮인 설산과 슬로프, 곤돌라가 보이는 겨울 스키장 전경"
-        title = "하이원"
-    else:
-        resort_key = "yongpyong"
-        peak_key = None
-        gfs_days = gfs_yp
-        gfs_peak_days = []
-        series = yp_series
-        other_series = hi_series
-        other_label = "하이원"
-        clim_locs = [clim["yongpyong"]]
-        tab_id, tab_label, tab_sub = "jan-yongpyong", "1/10~13 모나용평", "그린피아·취소 ~1/4"
-        stay, cancel = "그린피아", "무료취소 ~1/4"
-        banner, banner_alt = "assets/banner-yongpyong.jpg", "운해 위로 해가 떠오르는 설산과 스키 슬로프 전경"
-        title = "모나용평"
+    gfs_days = gfs_hi
+    gfs_peak_days = gfs_peak
+    series = hi_series
+    other_series = hi_peak_series
+    other_label = "하이원 정상"
+    clim_locs = [clim["high1_base"], clim["high1_peak"]]
+    tab_id, tab_label, tab_sub = "jan-high1", "1/10~13 하이원", "힐콘도·취소 ~1/2·3"
+    stay, cancel = "힐콘도", "무료취소 ~1/2 · 1/3"
+    banner, banner_alt = "assets/banner-high1.jpg", "눈 덮인 설산과 슬로프, 곤돌라가 보이는 겨울 스키장 전경"
+    title = "하이원"
 
     # --- 항목별 신호 ---
     snow = snow_item(gfs_days)
@@ -1237,7 +1170,7 @@ def build_jan_tab(which, jan_shared, hi_series, yp_series, gfs_hi, gfs_yp, ensem
         "id": tab_id,
         "tab_label": tab_label,
         "tab_sub": tab_sub,
-        "resort": which,
+        "resort": "high1",
         "banner": banner,
         "banner_alt": banner_alt,
         "kicker": "1/10(일) ~ 1/13(수) · 3박 4일",
@@ -1249,7 +1182,7 @@ def build_jan_tab(which, jan_shared, hi_series, yp_series, gfs_hi, gfs_yp, ensem
         "signal": signal,
         "items": items,
         "highlights": jan_shared["highlights"],
-        "apple_key": which,
+        "apple_key": "high1",
         "chart": chart,
         "ensemble": None,
         "footnote": "확률 = GFS 31앙상블 멤버 중 조건 충족 비율 · 실측 = 2016~2025년 1월 10~13일 ERA5 40일 표본",
@@ -1269,10 +1202,13 @@ def main():
         except Exception as e:  # noqa: BLE001
             print(f"[warn] could not parse existing {DATA_PATH}: {e}", file=sys.stderr)
     apple = prev.get("apple_weather")
+    if isinstance(apple, dict):
+        # 모나용평 탭 제거로 더 이상 쓰지 않는 키는 정리
+        apple = {k: v for k, v in apple.items() if k in APPLE_KEYS}
 
     errors = []
     ensemble = {}
-    # ECMWF: 14일까지, GFS: 35일까지 (12/27~30 첫 탭은 웰리힐리, 1/10~13 탭은 하이원·모나용평 GFS)
+    # ECMWF: 14일까지, GFS: 35일까지 (12/27~30 첫 탭은 웰리힐리, 1/10~13 탭은 하이원 GFS)
     for loc_key, model, days, tag in (
         ("welli_base", "ecmwf_ifs025", 14, "welli_base"),
         ("welli_peak", "ecmwf_ifs025", 14, "welli_peak"),
@@ -1280,7 +1216,6 @@ def main():
         ("welli_peak", "gfs_seamless", 35, "welli_peak_gfs"),
         ("high1_base", "gfs_seamless", 35, "high1_base_gfs"),
         ("high1_peak", "gfs_seamless", 35, "high1_peak_gfs"),
-        ("yongpyong", "gfs_seamless", 35, "yongpyong_gfs"),
     ):
         try:
             ensemble[tag] = fetch_ensemble(loc_key, model, days)
@@ -1329,9 +1264,8 @@ def main():
         return 1
 
     dec_tab = build_dec_tab(ensemble, hourly, bool(apple), now_kst, errors)
-    jan_shared, hi_series, yp_series, gfs_hi, gfs_yp = build_jan_shared(ensemble)
-    jan_hi_tab = build_jan_tab("high1", jan_shared, hi_series, yp_series, gfs_hi, gfs_yp, ensemble)
-    jan_yp_tab = build_jan_tab("yongpyong", jan_shared, hi_series, yp_series, gfs_hi, gfs_yp, ensemble)
+    jan_shared, hi_series, hi_peak_series, gfs_hi, gfs_peak = build_jan_shared(ensemble)
+    jan_hi_tab = build_jan_tab(jan_shared, hi_series, hi_peak_series, gfs_hi, gfs_peak)
     x6_compare = build_x6_compare(x6_om, prev.get("x6_compare"), now_kst, errors)
 
     data = {
@@ -1349,7 +1283,7 @@ def main():
         "apple_weather": apple,
         "cctv": CCTV,
         "jan_lodging": JAN_LODGING,
-        "tabs": [dec_tab, jan_hi_tab, jan_yp_tab],
+        "tabs": [dec_tab, jan_hi_tab],
         "jan_shared": jan_shared,
         "x6_compare": x6_compare,
     }

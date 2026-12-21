@@ -19,9 +19,8 @@ DATA = ROOT / "data" / "weather.json"
 KST = timezone(timedelta(hours=9))
 
 PLACES = {
-    # 기존 12/27~30 하이원 · 1/10~13 탭용
+    # 1/10~13 하이원 탭용
     "high1": "37.206, 128.836",
-    "yongpyong": "37.643, 128.680",
     # 🏂 X6+ 시즌권 6개 스키장 비교용 (10일 일별 예보)
     "welli": "37.486, 128.248",
     "alpensia": "37.653, 128.672",
@@ -75,6 +74,10 @@ def main():
     data = json.loads(DATA.read_text(encoding="utf-8"))
     aw = data.get("apple_weather") or {}
     changed = False
+    # 더 이상 쓰지 않는 키(예: 제거된 탭의 yongpyong) 정리
+    for stale_key in [k for k in aw if k not in PLACES]:
+        aw.pop(stale_key, None)
+        changed = True
     ok = 0
     for key, place in PLACES.items():
         try:
