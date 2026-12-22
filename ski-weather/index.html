@@ -14,7 +14,7 @@
 :root{
   --bg:#eef4fb; --card:#ffffff; --ink:#13233a; --muted:#5a6b82; --line:#dbe6f2;
   --blue:#2563eb; --sky:#0ea5e9; --violet:#7c3aed; --orange:#f97316; --teal:#0d9488; --red:#dc2626;
-  --good:#12a150; --caution:#e5a100; --danger:#e23a3a;
+  --good:#12a150; --caution:#e5a100; --danger:#e23a3a; --nodata:#64748b;
   --radius:18px; --shadow:0 10px 30px rgba(15,40,80,.08);
 }
 *{box-sizing:border-box}
@@ -44,7 +44,7 @@ h1,h2,h3,p{margin:0}
 .tab.active{border-color:#1d4ed8;background:#1d4ed8;color:#fff;box-shadow:0 6px 16px rgba(29,78,216,.28)}
 .tab.active small{color:rgba(255,255,255,.85)}
 .dot{width:6px;height:6px;border-radius:50%;flex:0 0 auto;box-shadow:0 0 0 2px rgba(255,255,255,.55)}
-.dot-good{background:#22c55e}.dot-caution{background:#facc15}.dot-danger{background:#ef4444}
+.dot-good{background:#22c55e}.dot-caution{background:#facc15}.dot-danger{background:#ef4444}.dot-nodata{background:#94a3b8}
 
 /* ---------- 본문 ---------- */
 main{max-width:1080px;margin:0 auto;padding:12px 12px 44px}
@@ -75,6 +75,7 @@ main{max-width:1080px;margin:0 auto;padding:12px 12px 44px}
 .pikki-good{color:#12a150}
 .pikki-caution{color:#e5a100}
 .pikki-danger{color:#e23a3a}
+.pikki-nodata{color:#64748b}
 
 /* 핵심 항목 3종 */
 .items{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
@@ -82,6 +83,7 @@ main{max-width:1080px;margin:0 auto;padding:12px 12px 44px}
 .item-good{border-top-color:var(--good)}
 .item-caution{border-top-color:var(--caution)}
 .item-danger{border-top-color:var(--danger)}
+.item-nodata{border-top-color:var(--nodata)}
 .item-top{display:flex;align-items:center;gap:4px}
 .item-icon{font-size:.95rem;line-height:1}
 .item-label{font-size:.66rem;font-weight:800;color:var(--muted);white-space:nowrap}
@@ -217,6 +219,9 @@ button.cam-chip.active b{background:rgba(255,255,255,.25);color:#fff}
 .x6-card.lv-good{border-top-color:var(--good)}
 .x6-card.lv-caution{border-top-color:var(--caution)}
 .x6-card.lv-danger{border-top-color:var(--danger)}
+.x6-card.lv-nodata{border-top-color:var(--nodata)}
+.x6-card.stale{opacity:.86}
+.x6-stale{display:inline-block;margin-top:3px;font-size:.52rem;font-weight:800;color:#64748b}
 .x6-card .nm{font-size:.66rem;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .x6-card .sig{font-size:.62rem;font-weight:800;margin-top:1px}
 .x6-card .tm{font-size:.78rem;font-weight:800;font-variant-numeric:tabular-nums;margin-top:2px;line-height:1.15}
@@ -228,6 +233,7 @@ button.cam-chip.active b{background:rgba(255,255,255,.25);color:#fff}
 .lv-pill.lv-good{background:#dcfce7;color:#166534}
 .lv-pill.lv-caution{background:#fef3c7;color:#92400e}
 .lv-pill.lv-danger{background:#fee2e2;color:#b91c1c}
+.lv-pill.lv-nodata{background:#e2e8f0;color:#334155}
 .badge-rank{display:inline-block;font-size:.58rem;font-weight:800;padding:1px 6px;border-radius:999px;background:#dbeafe;color:#1d4ed8;margin-right:3px}
 .badge-rank.hidden-rank{background:#eef4fb;color:#64748b}
 .badge-rank.none{background:#fee2e2;color:#b91c1c}
@@ -341,7 +347,21 @@ details.x6-details[open] summary::before{content:'▾ '}
   }
   function isoToDate(iso) { return new Date(iso + 'T12:00:00+09:00'); }
   function monthDay(iso) { var p = iso.split('-'); return (+p[1]) + '/' + (+p[2]); }
-  function weekdayKo(iso) { return WD[isoToDate(iso).getDay()]; }
+  function weekdayKo(iso) { return WD[isoToDate(iso).getUTCDay()]; }
+  function safeUrl(url, allowRelative) {
+    var s = String(url == null ? '' : url).trim();
+    if (!s) return '';
+    if (/^https?:\/\//i.test(s)) return s;
+    if (allowRelative && !/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(s) && s.indexOf('//') !== 0 && s.charAt(0) !== '\\') return s;
+    return '';
+  }
+  function safeHref(url) { return safeUrl(url, false); }
+  function safeSrc(url) { return safeUrl(url, true); }
+  function linkHtml(url, inner) {
+    var href = safeHref(url);
+    if (!href) return inner;
+    return '<a href="' + esc(href) + '" target="_blank" rel="noopener">' + inner + '</a>';
+  }
   function dateLabel(iso) { return monthDay(iso) + '(' + weekdayKo(iso) + ')'; }
   function kstToday() { return new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10); }
   function fmtKst(iso) {
@@ -353,7 +373,9 @@ details.x6-details[open] summary::before{content:'▾ '}
   function mdLink(md) {
     var m = /^\[(.+)\]\((.+)\)$/.exec(md || '');
     if (!m) return esc(md || '');
-    return '<a href="' + esc(m[2]) + '" target="_blank" rel="noopener">' + m[1] + '</a>';
+    var href = safeHref(m[2]);
+    if (!href) return esc(m[1]);
+    return '<a href="' + esc(href) + '" target="_blank" rel="noopener">' + m[1] + '</a>';
   }
   function tripDday(start, end) {
     var today = kstToday();
@@ -384,9 +406,11 @@ details.x6-details[open] summary::before{content:'▾ '}
                '<circle cx="47" cy="57" r="4.8" fill="currentColor"/><circle cx="73" cy="57" r="4.8" fill="currentColor"/>' +
                '<path d="M45 79 q7.5 -7 15 0 t15 0" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>',
       danger: '<path d="M42 50 l11 11 M53 50 l-11 11 M67 50 l11 11 M78 50 l-11 11" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>' +
-              '<path d="M45 83 Q60 67 75 83" fill="none" stroke="currentColor" stroke-width="5.5" stroke-linecap="round"/>'
+              '<path d="M45 83 Q60 67 75 83" fill="none" stroke="currentColor" stroke-width="5.5" stroke-linecap="round"/>',
+      nodata: '<circle cx="48" cy="55" r="5.5" fill="currentColor"/><circle cx="72" cy="55" r="5.5" fill="currentColor"/>' +
+              '<path d="M46 78 H74" fill="none" stroke="currentColor" stroke-width="5.5" stroke-linecap="round"/>'
     };
-    var lv = faces[level] ? level : 'good';
+    var lv = faces[level] ? level : 'nodata';
     return '<svg class="pikki pikki-' + lv + (cls ? ' ' + cls : '') + '" viewBox="0 0 120 120" aria-hidden="true">' +
       '<circle cx="60" cy="60" r="54" fill="currentColor" opacity=".12"/>' +
       '<path d="M18 30 H102 M36 30 V96 M84 30 V96" fill="none" stroke="currentColor" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>' +
@@ -436,7 +460,7 @@ details.x6-details[open] summary::before{content:'▾ '}
   function bannerHtml(tab) {
     var sig = tab.signal || {};
     return '<div class="banner">' +
-      '<img class="banner-img" src="' + esc(tab.banner) + '" alt="' + esc(tab.banner_alt) + '" decoding="async">' +
+      '<img class="banner-img" src="' + esc(safeSrc(tab.banner)) + '" alt="' + esc(tab.banner_alt) + '" decoding="async">' +
       '<div class="banner-grad"></div>' +
       '<div class="banner-top"><span class="banner-kicker">' + esc(tab.kicker) + '</span>' +
       '<span class="chip chip-dday">' + esc(tripDday(tab.date_start, tab.date_end)) + '</span></div>' +
@@ -601,13 +625,13 @@ details.x6-details[open] summary::before{content:'▾ '}
 
     // 기상청 + 다음 갱신
     out += '<div class="block"><div class="kma-row">' +
-      '<a class="btn-link" href="' + esc(js.kma_outlook_url) + '" target="_blank" rel="noopener">🌡️ 기상청 1개월 전망 ↗</a>' +
+      (safeHref(js.kma_outlook_url) ? '<a class="btn-link" href="' + esc(safeHref(js.kma_outlook_url)) + '" target="_blank" rel="noopener">🌡️ 기상청 1개월 전망 ↗</a>' : '<span class="btn-link">🌡️ 기상청 1개월 전망</span>') +
       '<span class="kma-note">' + esc(js.kma_note) + '</span></div>' +
       '<p class="next-note">🔄 ' + esc(js.next_update_note) + '</p></div>';
     return out;
   }
 
-  function lvText(l) { return { good: '🟢 양호', caution: '🟡 주의', danger: '🔴 위험' }[l] || l; }
+  function lvText(l) { return { good: '🟢 양호', caution: '🟡 주의', danger: '🔴 위험', nodata: '⚪ 데이터 없음' }[l] || l; }
   function fmtMs(v) { return v == null ? '—' : (Math.round(v * 10) / 10).toFixed(1) + 'm/s'; }
   function fmtMM(v) { return v == null ? '—' : (Math.round(v * 10) / 10).toFixed(1) + 'mm'; }
   function fmtCM(v) { return v == null ? '—' : (Math.round(v * 10) / 10).toFixed(1) + 'cm'; }
@@ -637,9 +661,10 @@ details.x6-details[open] summary::before{content:'▾ '}
         else if (li.status === 'waitlist') lodTxt = '숙소 대기예약만';
         else lodTxt = '숙소 없음/매진';
       }
-      out += '<div class="x6-card lv-' + sig.level + (isRank1 ? ' rank1' : '') + '">' +
+      out += '<div class="x6-card lv-' + sig.level + (isRank1 ? ' rank1' : '') + (r.stale ? ' stale' : '') + '">' +
         '<div class="nm">' + esc(r.short) + '</div>' +
         '<div class="sig">' + (sig.emoji || '') + ' ' + esc(sig.label || '') + '</div>' +
+        (r.stale ? '<div class="x6-stale">이전 값</div>' : '') +
         '<div class="tm">체감 ' + fmtT1(s.feels_min) + '</div>' +
         '<div class="sub">최저 ' + fmtT1(s.tmin) + '</div>' +
         '<div class="sub">돌풍 ' + fmtMs(s.gust_max) + '</div>' +
@@ -656,7 +681,7 @@ details.x6-details[open] summary::before{content:'▾ '}
     x.resorts.forEach(function (r) {
       var s = r.summary || {}, sig = r.signal || {};
       out += '<tr class="row-x6">' +
-        '<td class="cell-lead" data-label="스키장">' + cell(esc(r.name), esc(r.region) + ' · ' + r.elevation_m + 'm') + '</td>' +
+        '<td class="cell-lead" data-label="스키장">' + cell(esc(r.name) + (r.stale ? ' · 이전 값' : ''), esc(r.region) + ' · ' + r.elevation_m + 'm') + '</td>' +
         '<td data-label="최저기온">' + cell(fmtT1(s.tmin), 'GFS ' + fmtT1(s.gfs_tmin)) + '</td>' +
         '<td data-label="최고 / 평균">' + cell(fmtT1(s.tmax) + ' / ' + fmtT1(s.tavg), 'GFS 최고 ' + fmtT1(s.gfs_tmax)) + '</td>' +
         '<td data-label="최저 체감">' + cell(fmtT1(s.feels_min), 'GFS ' + fmtT1(s.gfs_feels_min)) + '</td>' +
@@ -726,7 +751,7 @@ details.x6-details[open] summary::before{content:'▾ '}
         '<td data-label="3박 총액">' + cell(priceMain, priceSub) + '</td>' +
         '<td data-label="1박 환산">' + cell(perMain, isTop ? '3박 기준' : '') + '</td>' +
         '<td data-label="취소 규정">' + cell(cancelMain, '') + '</td>' +
-        '<td data-label="조회처"><span class="cell"><span class="v">' + (it.url ? '<a href="' + esc(it.url) + '" target="_blank" rel="noopener">' + esc(it.source || '링크') + ' ↗</a>' : esc(it.source || '—')) + '</span></span></td>' +
+        '<td data-label="조회처"><span class="cell"><span class="v">' + (it.url ? linkHtml(it.url, esc(it.source || '링크') + ' ↗') : esc(it.source || '—')) + '</span></span></td>' +
         '</tr>';
     });
     out += '</tbody></table></div>';
@@ -789,7 +814,7 @@ details.x6-details[open] summary::before{content:'▾ '}
     rows.forEach(function (it) {
       var ok = it.status === 'available';
       var badge = it.planned ? '<span class="badge-rank">예정 숙소</span>' : '';
-      var propHtml = it.url ? '<a href="' + esc(it.url) + '" target="_blank" rel="noopener">' + esc(it.property) + ' ↗</a>' : esc(it.property);
+      var propHtml = it.url ? linkHtml(it.url, esc(it.property) + ' ↗') : esc(it.property);
       var priceMain = ok ? esc(it.price_total_label || '—') : '—';
       var priceSub = ok ? esc(it.product || '') : '3박 예약 불가';
       var statusPill = ok ? '<span class="lv-pill lv-good">예매가능</span>' : '<span class="lv-pill lv-danger">예약마감</span>';
@@ -1102,10 +1127,10 @@ details.x6-details[open] summary::before{content:'▾ '}
             '<div class="cam-status" id="cam-status-' + k + '">📺 스크롤하면 최신 웹캠이 재생됩니다</div>' +
           '</div>' +
           '<div class="cam-chips" id="cam-chips-' + k + '">' + r.cams.map(function (cam, i) {
-            return '<button type="button" class="cam-chip' + (i === 0 ? ' active' : '') + '" data-url="' + esc(cam.url) + '" data-name="' + esc(cam.id + ' ' + cam.name) + '" data-idx="' + i + '"><b>' + esc(cam.id) + '</b>' + esc(cam.name) + '</button>';
+            return '<button type="button" class="cam-chip' + (i === 0 ? ' active' : '') + '" data-url="' + esc(safeHref(cam.url)) + '" data-name="' + esc(cam.id + ' ' + cam.name) + '" data-idx="' + i + '"><b>' + esc(cam.id) + '</b>' + esc(cam.name) + '</button>';
           }).join('') + '</div>' +
           (r.note ? '<p class="cctv-note small">' + esc(r.note) + '</p>' : '') +
-          '<div class="cctv-foot"><a class="btn-link" href="' + esc(r.page_url) + '" target="_blank" rel="noopener">' + esc(r.link_text || '공식 웹캠 페이지') + ' ↗</a></div>' +
+          '<div class="cctv-foot">' + linkHtml(r.page_url, esc(r.link_text || '공식 웹캠 페이지') + ' ↗').replace('<a ', '<a class="btn-link" ') + '</div>' +
         '</div>';
       }
       // 직접 임베드 불가(하이원 등): HTTPS 보안 정책 안내 + 공식 웹캠 바로가기 카드
@@ -1116,13 +1141,16 @@ details.x6-details[open] summary::before{content:'▾ '}
           '<div class="cam-ext-body">' +
             '<strong class="cam-ext-title">' + esc(r.notice_title || 'HTTPS 보안 정책상 외부 앱/공식 페이지에서만 재생 가능') + '</strong>' +
             (r.note ? '<p class="cam-ext-desc">' + esc(r.note) + '</p>' : '') +
-            '<a class="cam-ext-cta" href="' + esc(r.page_url) + '" target="_blank" rel="noopener">📹 ' + esc(r.link_text || '공식 웹캠 페이지 열기') + ' ↗</a>' +
+            (safeHref(r.page_url) ? '<a class="cam-ext-cta" href="' + esc(safeHref(r.page_url)) + '" target="_blank" rel="noopener">📹 ' + esc(r.link_text || '공식 웹캠 페이지 열기') + ' ↗</a>' : '<span class="cam-ext-cta">📹 ' + esc(r.link_text || '공식 웹캠 페이지 열기') + '</span>') +
           '</div>' +
         '</div>' +
         (r.cams && r.cams.length ? '<div class="cam-ext-cams">' +
           '<div class="cam-ext-cams-title">📍 지점별 웹캠 바로 열기 <small>새 창에서 재생</small></div>' +
           '<div class="cam-chips">' + r.cams.map(function (cam) {
-            return '<a class="cam-chip' + (cam.warn ? ' warn' : '') + '" href="' + esc(cam.url) + '" target="_blank" rel="noopener" title="' + esc(cam.name + (cam.warn ? ' (확인 어려움)' : '')) + '"><b>' + esc(cam.id) + '</b>' + esc(cam.name) + '</a>';
+            var camHref = safeHref(cam.url);
+            var camInner = '<b>' + esc(cam.id) + '</b>' + esc(cam.name);
+            if (!camHref) return '<span class="cam-chip' + (cam.warn ? ' warn' : '') + '" title="' + esc(cam.name + (cam.warn ? ' (확인 어려움)' : '')) + '">' + camInner + '</span>';
+            return '<a class="cam-chip' + (cam.warn ? ' warn' : '') + '" href="' + esc(camHref) + '" target="_blank" rel="noopener" title="' + esc(cam.name + (cam.warn ? ' (확인 어려움)' : '')) + '">' + camInner + '</a>';
           }).join('') + '</div>' +
         '</div>' : '') +
         (r.footnote ? '<p class="cctv-note small">' + esc(r.footnote) + '</p>' : '') +
@@ -1224,7 +1252,7 @@ details.x6-details[open] summary::before{content:'▾ '}
     var st = document.getElementById('cam-status-' + key);
     if (!st) return;
     st.hidden = false;
-    st.innerHTML = '⚠️ ' + esc(msg) + (pageUrl ? '<br><a href="' + esc(pageUrl) + '" target="_blank" rel="noopener">공식 웹캠 페이지에서 보기 ↗</a>' : '');
+    st.innerHTML = '⚠️ ' + esc(msg) + (safeHref(pageUrl) ? '<br><a href="' + esc(safeHref(pageUrl)) + '" target="_blank" rel="noopener">공식 웹캠 페이지에서 보기 ↗</a>' : '');
   }
 
   function loadHlsCam(key, cam, pageUrl) {
@@ -1240,7 +1268,7 @@ details.x6-details[open] summary::before{content:'▾ '}
 
     if (HlsLib && HlsLib.isSupported && HlsLib.isSupported()) {
       st.hls = new HlsLib({ maxBufferLength: 8, liveSyncDurationCount: 2 });
-      st.hls.loadSource(cam.url);
+      st.hls.loadSource(safeHref(cam.url));
       st.hls.attachMedia(video);
       st.hls.on(HlsLib.Events.MANIFEST_PARSED, function () {
         stEl.hidden = true;
@@ -1253,7 +1281,7 @@ details.x6-details[open] summary::before{content:'▾ '}
         }
       });
     } else if (video.canPlayType && video.canPlayType('application/vnd.apple.mpegurl')) {
-      video.src = cam.url;
+      video.src = safeHref(cam.url);
       video.addEventListener('loadedmetadata', function () { stEl.hidden = true; var p = video.play(); if (p && p.catch) p.catch(function () {}); }, { once: true });
       video.addEventListener('error', function () { camStatusError(key, '스트림을 불러오지 못했어요.', pageUrl); }, { once: true });
     } else {
@@ -1266,7 +1294,7 @@ details.x6-details[open] summary::before{content:'▾ '}
     var el = document.getElementById('footer');
     var src = data.sources || {};
     el.innerHTML =
-      '<div>데이터: <a href="' + esc(src.open_meteo_url) + '" target="_blank" rel="noopener">Open-Meteo</a> (ECMWF IFS 51앙상블 · GFS 31앙상블 · ERA5) · ' + mdLink(src.apple_attribution) + ' · <a href="' + esc(src.kma_outlook_url) + '" target="_blank" rel="noopener">기상청 1개월 전망</a></div>' +
+      '<div>데이터: ' + (safeHref(src.open_meteo_url) ? '<a href="' + esc(safeHref(src.open_meteo_url)) + '" target="_blank" rel="noopener">Open-Meteo</a>' : 'Open-Meteo') + ' (ECMWF IFS 51앙상블 · GFS 31앙상블 · ERA5) · ' + mdLink(src.apple_attribution) + ' · ' + (safeHref(src.kma_outlook_url) ? '<a href="' + esc(safeHref(src.kma_outlook_url)) + '" target="_blank" rel="noopener">기상청 1개월 전망</a>' : '기상청 1개월 전망') + '</div>' +
       '<div>자동 갱신: ' + (data.schedule && data.schedule.kst_times ? data.schedule.kst_times.join(' · ') : '') + ' KST (' + (data.schedule ? data.schedule.interval_hours : 6) + '시간마다) · 마지막 갱신 ' + fmtKst(data.generated_at_kst) + ' KST</div>' +
       '<div>이 페이지에는 일정 날짜 · 숙소명 · 무료취소 마감일 · 날씨 정보만 담습니다.</div>';
   }
