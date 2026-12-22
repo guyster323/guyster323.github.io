@@ -532,6 +532,78 @@ def hourly_series(resp):
     }
 
 
+def ensemble_payload_ok(resp) -> bool:
+    """앙상블 응답에 실제 일별 값이 있는지 확인한다. 빈 daily 는 실패로 본다."""
+    daily = (resp or {}).get("daily") or {}
+    times = daily.get("time") or []
+    if not times:
+        return False
+    for key in ENSEMBLE_VARS:
+        vals = daily.get(key)
+        if isinstance(vals, list) and any(v is not None for v in vals):
+            return True
+        for k, arr in daily.items():
+            if k.startswith(key + "_member") and isinstance(arr, list) and any(v is not None for v in arr):
+                return True
+    return False
+
+
+def hourly_payload_ok(resp) -> bool:
+    h = (resp or {}).get("hourly") or {}
+    return bool(h.get("time") or [])
+
+
+def nodata_signal(text="예보 데이터를 불러오지 못했습니다"):
+    return {
+        "level": "nodata",
+        "emoji": "⚪",
+        "label": "데이터 없음",
+        "text": text,
+        "reasons": [],
+    }
+
+
+def prev_tab_by_id(prev, tab_id):
+    for tab in (prev or {}).get("tabs") or []:
+        if isinstance(tab, dict) and tab.get("id") == tab_id:
+            return tab
+    return None
+
+
+def prev_ensemble_days(prev_tab, model_id, loc_key):
+    ens = (prev_tab or {}).get("ensemble") or {}
+    for model in ens.get("models") or []:
+        if model.get("id") != model_id:
+            continue
+        for loc in model.get("locs") or []:
+            if loc.get("key") == loc_key and loc.get("days"):
+                return list(loc["days"])
+    return []
+
+
+def prev_chart_series_by_id(prev_tab):
+    chart = (prev_tab or {}).get("chart") or {}
+    out = {}
+    for series in chart.get("series") or []:
+        if series.get("id"):
+            out[series["id"]] = series
+    return out
+
+
+def series_from_prev_chart(prev_series):
+    """이전 차트 시리즈에서 빌더가 기대하는 시계열 키만 꺼낸다."""
+    if not prev_series or not prev_series.get("times"):
+        return None
+    return {
+        "times": prev_series.get("times"),
+        "temp": prev_series.get("temp"),
+        "wind": prev_series.get("wind"),
+        "gust": prev_series.get("gust"),
+        "precip": prev_series.get("precip"),
+        "snow": prev_series.get("snow"),
+    }
+
+
 # --------------------------------------------------------------------------
 # 신호 계산
 # --------------------------------------------------------------------------
@@ -560,7 +632,7 @@ def make_item(key, icon, label, level, headline, detail, reason):
         "key": key,
         "icon": icon,
         "label": label,
-        "level": level,          # good | caution | danger
+        "level": level,          # good | caution | danger | nodata
         "headline": headline,
         "detail": detail,
         "reason": reason,        # 한파 · 강풍 같은 짧은 사유
@@ -573,14 +645,18 @@ def combine_signal(items):
         level, emoji, label = "danger", "🔴", "위험"
     elif "caution" in levels:
         level, emoji, label = "caution", "🟡", "주의"
+    elif not levels or "nodata" in levels:
+        return nodata_signal()
     else:
         level, emoji, label = "good", "🟢", "양호"
-    reasons = [it["reason"] for it in items if it["level"] != "good" and it.get("reason")]
+    reasons = [it["reason"] for it in items if it["level"] not in ("good", "nodata") and it.get("reason")]
     text = " · ".join(reasons) if reasons else "위험 신호 낮음"
     return {"level": level, "emoji": emoji, "label": label, "text": text, "reasons": reasons}
 
 
 def snow_item(base_days, note=""):
+    if not base_days:
+        return make_item("snow", "❄️", "설질", "nodata", "—", "데이터 없음", "비·고온")
     warm_max = _max_of(base_days, "warm3_pct") or 0
     rain_max = _max_of(base_days, "rain_risk_pct") or 0
     if warm_max >= 50 or rain_max >= 40:
@@ -598,13 +674,13 @@ def snow_item(base_days, note=""):
 def temp_item(peak_days, site_label=""):
     """peak_days: 고도가 더 높은(추운) 지점 통계. 없으면 base 를 넘긴다."""
     if not peak_days:
-        return make_item("temp", "🌡️", "기온", "good", "—", "데이터 없음", "한파")
+        return make_item("temp", "🌡️", "기온", "nodata", "—", "데이터 없음", "한파")
     cold_max = _max_of(peak_days, "cold15_pct") or 0
     coldest = _argmin(peak_days, "tmin_med")
     min_med = coldest["tmin_med"] if coldest else None
     site = f"{site_label} " if site_label else ""
     if min_med is None:
-        level, head, detail = "good", "—", "데이터 없음"
+        level, head, detail = "nodata", "—", "데이터 없음"
     else:
         if min_med <= -25 or cold_max >= 95:
             level = "danger"
@@ -623,7 +699,7 @@ def temp_item(peak_days, site_label=""):
 
 def wind_item_forecast(days, label="돌풍"):
     if not days:
-        return make_item("wind", "💨", "강풍·운휴", "good", "—", "데이터 없음", "강풍")
+        return make_item("wind", "💨", "강풍·운휴", "nodata", "—", "데이터 없음", "강풍")
     w = _argmax(days, "gust15_pct")
     g15 = w["gust15_pct"] or 0
     gmed = w.get("gust_med_ms") or 0
@@ -716,7 +792,7 @@ def x6_window_stats(resp, date):
 def x6_day_signal(s):
     """일별(09~17시) 신호 및 사유 플래그."""
     if not s:
-        return "good", []
+        return "nodata", []
     flags = []
     if s.get("feels_min") is not None and s["feels_min"] <= X6_DANGER_FEELS_C:
         flags.append("danger_cold")
@@ -745,6 +821,8 @@ def x6_day_signal(s):
 
 def x6_signal_text(level, flags, s, s_gfs):
     """신호 사유 한 줄 (짧게). 값은 ECMWF·GFS 중 나쁜 쪽."""
+    if level == "nodata":
+        return "데이터 없음"
     if level == "good":
         return "한파·강풍·비 위험 낮음"
     fset = set(flags)
@@ -788,25 +866,83 @@ def x6_signal_text(level, flags, s, s_gfs):
     return " · ".join(parts) if parts else "주의"
 
 
+def _prev_x6_resorts(prev_x6):
+    out = {}
+    if isinstance(prev_x6, dict):
+        for resort in prev_x6.get("resorts") or []:
+            if isinstance(resort, dict) and resort.get("key"):
+                out[resort["key"]] = resort
+    return out
+
+
+def _prev_x6_day(prev_resort, date):
+    for day in (prev_resort or {}).get("days") or []:
+        if day.get("date") == date:
+            return day
+    return None
+
+
+def _stale_x6_resort(prev_resort, key):
+    meta = X6_RESORTS[key]
+    if prev_resort:
+        stale = dict(prev_resort)
+        stale["stale"] = True
+        stale["key"] = key
+        return stale
+    return {
+        "key": key,
+        "name": meta["name"],
+        "short": meta["short"],
+        "region": meta["region"],
+        "lat": meta["lat"],
+        "lon": meta["lon"],
+        "elevation_m": 0,
+        "stale": True,
+        "signal": {**nodata_signal("이전 예보 없음"), "worst_date": None},
+        "summary": {},
+        "days": [],
+    }
+
+
 def build_x6_compare(om, prev_x6, now_kst, errors):
     """om: {resort_key: {'ecmwf': resp, 'gfs': resp}}. 숙소(lodging) 블록은 기존 값을 보존."""
     today = now_kst.date().isoformat()
     resorts = []
-    level_rank = {"good": 0, "caution": 1, "danger": 2}
+    prev_resorts = _prev_x6_resorts(prev_x6)
+    level_rank = {"nodata": -1, "good": 0, "caution": 1, "danger": 2}
+    signal_style = {
+        "good": ("🟢", "양호"),
+        "caution": ("🟡", "주의"),
+        "danger": ("🔴", "위험"),
+        "nodata": ("⚪", "데이터 없음"),
+    }
     for key in X6_ORDER:
         meta = X6_RESORTS[key]
         models = om.get(key) or {}
+        prev_resort = prev_resorts.get(key)
         days = []
+        used_fallback = False
         for date in TRIP_DEC_DATES:
             if date < today:
                 continue
             p = x6_window_stats(models.get("ecmwf"), date)
             g = x6_window_stats(models.get("gfs"), date)
+            prev_day = _prev_x6_day(prev_resort, date)
+            if p is None and prev_day and prev_day.get("primary"):
+                p = prev_day.get("primary")
+                used_fallback = True
+            if g is None and prev_day and prev_day.get("gfs"):
+                g = prev_day.get("gfs")
+                used_fallback = True
             if p is None and g is None:
                 continue
             lp, fp = x6_day_signal(p)
             lg, fg = x6_day_signal(g)
-            if level_rank[lg] > level_rank[lp]:
+            if p is None:
+                lvl, flags = lg, fg
+            elif g is None:
+                lvl, flags = lp, fp
+            elif level_rank.get(lg, -1) > level_rank.get(lp, -1):
                 lvl, flags = lg, fg
             else:
                 lvl, flags = lp, fp
@@ -821,12 +957,15 @@ def build_x6_compare(om, prev_x6, now_kst, errors):
                 "reason": x6_signal_text(lvl, flags, p, g),
             })
         if not days:
+            resorts.append(_stale_x6_resort(prev_resort, key))
             continue
         prim = [d["primary"] for d in days if d["primary"]]
         gfs = [d["gfs"] for d in days if d["gfs"]]
-        worst = max(days, key=lambda d: level_rank[d["signal"]])
+        worst = max(days, key=lambda d: level_rank.get(d["signal"], -1))
         overall = worst["signal"]
-        emoji, label = {"good": ("🟢", "양호"), "caution": ("🟡", "주의"), "danger": ("🔴", "위험")}[overall]
+        if overall not in signal_style:
+            overall = "nodata"
+        emoji, label = signal_style[overall]
         primary_model = "ecmwf" if prim else "gfs"
         P = prim or gfs
         G = gfs or []
@@ -861,6 +1000,7 @@ def build_x6_compare(om, prev_x6, now_kst, errors):
             "signal": {"level": overall, "emoji": emoji, "label": label, "text": f"{short_date(worst['date'])} {worst['reason']}", "worst_date": worst["date"]},
             "summary": summary,
             "days": days,
+            "stale": bool(used_fallback),
         })
 
     lodging = None
@@ -891,12 +1031,20 @@ def build_x6_compare(om, prev_x6, now_kst, errors):
 # --------------------------------------------------------------------------
 # 본문 구성
 # --------------------------------------------------------------------------
-def build_dec_tab(ensemble, hourly, apple_exists, now_kst, errors):
+def build_dec_tab(ensemble, hourly, apple_exists, now_kst, errors, prev_tab=None):
     """첫 번째 탭: 12/27~30 웰리힐리파크 스위트B (베이스 37.486, 128.248 · 정상 37.480, 128.244)"""
     base_days = stats_for_dates(ensemble.get("welli_base", {}).get("daily"), TRIP_DEC_DATES)
     peak_days = stats_for_dates(ensemble.get("welli_peak", {}).get("daily"), TRIP_DEC_DATES)
     gfs_base = stats_for_dates(ensemble.get("welli_base_gfs", {}).get("daily"), TRIP_DEC_DATES)
     gfs_peak = stats_for_dates(ensemble.get("welli_peak_gfs", {}).get("daily"), TRIP_DEC_DATES)
+    if not base_days:
+        base_days = prev_ensemble_days(prev_tab, "ecmwf", "welli_base")
+    if not peak_days:
+        peak_days = prev_ensemble_days(prev_tab, "ecmwf", "welli_peak")
+    if not gfs_base:
+        gfs_base = prev_ensemble_days(prev_tab, "gfs", "welli_base")
+    if not gfs_peak:
+        gfs_peak = prev_ensemble_days(prev_tab, "gfs", "welli_peak")
 
     primary_base = base_days or gfs_base
     primary_peak = peak_days or gfs_peak
@@ -959,8 +1107,10 @@ def build_dec_tab(ensemble, hourly, apple_exists, now_kst, errors):
             "text": f"{short_date(s['date'])} 적설 최대 {s['snow_max_cm']:.1f}cm (중앙값 {s['snow_med_cm']:.1f}cm)",
         })
 
-    if not cold_days and not wind_days and warm_max < CAUTION_WARM_PCT:
+    if primary_base and not cold_days and not wind_days and warm_max < CAUTION_WARM_PCT:
         highlights.insert(0, {"icon": "✅", "text": "예보상 위험 신호 낮음"})
+    elif not primary_base and not primary_peak:
+        highlights.insert(0, {"icon": "⚪", "text": "예보 데이터 없음"})
 
     # 앙상블 비교 표 데이터
     def model_block(model_id, name, members, base_stats, peak_stats):
@@ -987,9 +1137,10 @@ def build_dec_tab(ensemble, hourly, apple_exists, now_kst, errors):
 
     # 시간대별 차트 (ECMWF 베이스·정상 + GFS 베이스)
     series = []
-    hb = hourly.get("welli_base_ecmwf")
-    hp = hourly.get("welli_peak_ecmwf")
-    hg = hourly.get("welli_base_gfs")
+    prev_series = prev_chart_series_by_id(prev_tab)
+    hb = hourly.get("welli_base_ecmwf") or series_from_prev_chart(prev_series.get("base"))
+    hp = hourly.get("welli_peak_ecmwf") or series_from_prev_chart(prev_series.get("peak"))
+    hg = hourly.get("welli_base_gfs") or series_from_prev_chart(prev_series.get("base_gfs"))
     if hb:
         series.append({"id": "base", "label": "베이스 · ECMWF", "loc": "베이스 573m", **hb})
     if hp:
@@ -1030,9 +1181,37 @@ def build_dec_tab(ensemble, hourly, apple_exists, now_kst, errors):
     return tab
 
 
-def build_jan_shared(ensemble):
+def build_jan_shared(ensemble, prev=None):
+    prev_tab = prev_tab_by_id(prev, "jan-high1")
+    prev_shared = (prev or {}).get("jan_shared") or {}
     gfs_hi = stats_for_dates(ensemble.get("high1_base_gfs", {}).get("daily"), TRIP_JAN_DATES)
     gfs_peak = stats_for_dates(ensemble.get("high1_peak_gfs", {}).get("daily"), TRIP_JAN_DATES)
+    if not gfs_hi:
+        prev_locs = ((prev_shared.get("gfs_table") or {}).get("locs") or [])
+        if prev_locs and prev_locs[0].get("days"):
+            gfs_hi = list(prev_locs[0]["days"])
+        elif prev_tab:
+            gfs_hi = prev_ensemble_days(prev_tab, "gfs", "high1_base")
+    if not gfs_peak:
+        prev_chart = (prev_tab or {}).get("chart") or {}
+        compare = prev_chart.get("compare") or {}
+        if compare.get("dates") and compare.get("tmin_med"):
+            gfs_peak = []
+            for i, date in enumerate(compare.get("dates") or []):
+                if date not in TRIP_JAN_DATES:
+                    continue
+                gfs_peak.append({
+                    "date": date,
+                    "tmin_med": (compare.get("tmin_med") or [None])[i] if i < len(compare.get("tmin_med") or []) else None,
+                    "tmax_med": (compare.get("tmax_med") or [None])[i] if i < len(compare.get("tmax_med") or []) else None,
+                    "cold15_pct": None,
+                    "gust15_pct": None,
+                })
+            if not any(d.get("tmin_med") is not None for d in gfs_peak):
+                gfs_peak = []
+        if not gfs_peak and prev_tab:
+            # 이전 탭 항목의 기온 신호가 있으면 최소한 이전 일별 표를 유지
+            gfs_peak = list(gfs_hi)
 
     # 차트용 일별 시계열 (1/1 ~ 1/22 범위에서 API가 준 날짜 전부)
     def series_range(daily):
@@ -1043,6 +1222,17 @@ def build_jan_shared(ensemble):
 
     hi_series = series_range(ensemble.get("high1_base_gfs", {}).get("daily"))
     hi_peak_series = series_range(ensemble.get("high1_peak_gfs", {}).get("daily"))
+    if not hi_series and prev_tab and (prev_tab.get("chart") or {}).get("days"):
+        hi_series = list(prev_tab["chart"]["days"])
+    if not hi_peak_series and prev_tab:
+        compare = ((prev_tab.get("chart") or {}).get("compare") or {})
+        dates = compare.get("dates") or []
+        tmins = compare.get("tmin_med") or []
+        tmaxs = compare.get("tmax_med") or []
+        hi_peak_series = [
+            {"date": d, "tmin_med": tmins[i] if i < len(tmins) else None, "tmax_med": tmaxs[i] if i < len(tmaxs) else None}
+            for i, d in enumerate(dates)
+        ]
 
     # 하이라이트
     highlights = []
@@ -1093,7 +1283,7 @@ def build_jan_shared(ensemble):
     return jan_shared, hi_series, hi_peak_series, gfs_hi, gfs_peak
 
 
-def build_jan_tab(jan_shared, hi_series, hi_peak_series, gfs_hi, gfs_peak):
+def build_jan_tab(jan_shared, hi_series, hi_peak_series, gfs_hi, gfs_peak, prev_tab=None):
     """1/10~13 하이원 탭"""
     clim = {c["key"]: c for c in CLIMATOLOGY_10Y["locations"]}
     gfs_days = gfs_hi
@@ -1110,6 +1300,36 @@ def build_jan_tab(jan_shared, hi_series, hi_peak_series, gfs_hi, gfs_peak):
     # --- 항목별 신호 ---
     snow = snow_item(gfs_days)
     temp = temp_item(gfs_peak_days if gfs_peak_days else gfs_days, site_label="정상" if gfs_peak_days else "")
+
+    if not gfs_days:
+        wind = make_item("wind", "💨", "강풍·운휴", "nodata", "—", "데이터 없음", "강풍")
+        items = [snow, temp, wind]
+        signal = combine_signal(items)
+        chart = None
+        if prev_tab and prev_tab.get("chart"):
+            chart = prev_tab.get("chart")
+        tab = {
+            "id": tab_id,
+            "tab_label": tab_label,
+            "tab_sub": tab_sub,
+            "resort": "high1",
+            "banner": banner,
+            "banner_alt": banner_alt,
+            "kicker": "1/10(일) ~ 1/13(수) · 3박 4일",
+            "title": title,
+            "stay": stay,
+            "cancel": cancel,
+            "date_start": TRIP_JAN_DATES[0],
+            "date_end": TRIP_JAN_DATES[-1],
+            "signal": signal,
+            "items": items,
+            "highlights": jan_shared["highlights"],
+            "apple_key": "high1",
+            "chart": chart,
+            "ensemble": None,
+            "footnote": "확률 = GFS 31앙상블 멤버 중 조건 충족 비율 · 실측 = 2016~2025년 1월 10~13일 ERA5 40일 표본",
+        }
+        return tab
 
     fc_g15 = _max_of(gfs_days, "gust15_pct") or 0
     fc_gmed = _max_of(gfs_days, "gust_med_ms") or 0
@@ -1208,6 +1428,7 @@ def main():
 
     errors = []
     ensemble = {}
+    ensemble_failures = 0
     # ECMWF: 14일까지, GFS: 35일까지 (12/27~30 첫 탭은 웰리힐리, 1/10~13 탭은 하이원 GFS)
     for loc_key, model, days, tag in (
         ("welli_base", "ecmwf_ifs025", 14, "welli_base"),
@@ -1218,8 +1439,16 @@ def main():
         ("high1_peak", "gfs_seamless", 35, "high1_peak_gfs"),
     ):
         try:
-            ensemble[tag] = fetch_ensemble(loc_key, model, days)
+            resp = fetch_ensemble(loc_key, model, days)
+            if ensemble_payload_ok(resp):
+                ensemble[tag] = resp
+            else:
+                ensemble_failures += 1
+                msg = f"ensemble {loc_key}/{model}: empty payload"
+                print(f"[warn] {msg}", file=sys.stderr)
+                errors.append(msg)
         except Exception as e:  # noqa: BLE001
+            ensemble_failures += 1
             msg = f"ensemble {loc_key}/{model}: {e}"
             print(f"[warn] {msg}", file=sys.stderr)
             errors.append(msg)
@@ -1227,7 +1456,8 @@ def main():
     # 12/27~30 시간별 (ECMWF 베이스·정상, GFS 베이스) — 웰리힐리파크
     hourly = {}
     today_kst = now_kst.date().isoformat()
-    if today_kst <= TRIP_DEC_DATES[-1]:
+    hourly_expected = today_kst <= TRIP_DEC_DATES[-1]
+    if hourly_expected:
         start = max(TRIP_DEC_DATES[0], today_kst)
         for loc_key, model, tag in (
             ("welli_base", "ecmwf_ifs025", "welli_base_ecmwf"),
@@ -1236,9 +1466,13 @@ def main():
         ):
             try:
                 resp = fetch_hourly(loc_key, model, start, TRIP_DEC_DATES[-1])
-                s = hourly_series(resp)
+                s = hourly_series(resp) if hourly_payload_ok(resp) else None
                 if s:
                     hourly[tag] = s
+                else:
+                    msg = f"hourly {loc_key}/{model}: empty payload"
+                    print(f"[warn] {msg}", file=sys.stderr)
+                    errors.append(msg)
             except Exception as e:  # noqa: BLE001
                 msg = f"hourly {loc_key}/{model}: {e}"
                 print(f"[warn] {msg}", file=sys.stderr)
@@ -1246,27 +1480,58 @@ def main():
 
     # 🏂 X6+ 6개 스키장 09~17시 시간별 (ECMWF · GFS)
     x6_om = {}
-    if today_kst <= TRIP_DEC_DATES[-1]:
+    x6_expected = today_kst <= TRIP_DEC_DATES[-1]
+    if x6_expected:
         x6_start = max(TRIP_DEC_DATES[0], today_kst)
         for key in X6_ORDER:
             meta = X6_RESORTS[key]
-            x6_om[key] = {}
+            got = {}
             for model, tag in X6_MODELS:
                 try:
-                    x6_om[key][tag] = fetch_x6_hourly(meta["lat"], meta["lon"], model, x6_start, TRIP_DEC_DATES[-1])
+                    resp = fetch_x6_hourly(meta["lat"], meta["lon"], model, x6_start, TRIP_DEC_DATES[-1])
+                    if hourly_payload_ok(resp):
+                        got[tag] = resp
+                    else:
+                        msg = f"x6 hourly {key}/{model}: empty payload"
+                        print(f"[warn] {msg}", file=sys.stderr)
+                        errors.append(msg)
                 except Exception as e:  # noqa: BLE001
                     msg = f"x6 hourly {key}/{model}: {e}"
                     print(f"[warn] {msg}", file=sys.stderr)
                     errors.append(msg)
+            if got:
+                x6_om[key] = got
 
-    if not ensemble and not hourly and not x6_om:
+    x6_any = any(x6_om.values())
+    if not ensemble and not hourly and not x6_any:
         print("[error] all upstream requests failed; keeping existing data/weather.json", file=sys.stderr)
         return 1
 
-    dec_tab = build_dec_tab(ensemble, hourly, bool(apple), now_kst, errors)
-    jan_shared, hi_series, hi_peak_series, gfs_hi, gfs_peak = build_jan_shared(ensemble)
-    jan_hi_tab = build_jan_tab(jan_shared, hi_series, hi_peak_series, gfs_hi, gfs_peak)
+    prev_dec = prev_tab_by_id(prev, "dec-welli")
+    prev_jan = prev_tab_by_id(prev, "jan-high1")
+    dec_tab = build_dec_tab(ensemble, hourly, bool(apple), now_kst, errors, prev_tab=prev_dec)
+    jan_shared, hi_series, hi_peak_series, gfs_hi, gfs_peak = build_jan_shared(ensemble, prev=prev)
+    jan_hi_tab = build_jan_tab(jan_shared, hi_series, hi_peak_series, gfs_hi, gfs_peak, prev_tab=prev_jan)
     x6_compare = build_x6_compare(x6_om, prev.get("x6_compare"), now_kst, errors)
+
+    def _ensemble_day_count(tab):
+        total = 0
+        for model in ((tab or {}).get("ensemble") or {}).get("models") or []:
+            for loc in model.get("locs") or []:
+                total += len(loc.get("days") or [])
+        return total
+
+    # 앙상블이 비었는데 이전 탭이 있으면 탭 전체를 보존한다
+    if _ensemble_day_count(dec_tab) == 0 and prev_dec and _ensemble_day_count(prev_dec) > 0:
+        dec_tab = prev_dec
+    jan_days = (((prev.get("jan_shared") or {}).get("gfs_table") or {}).get("locs") or [{}])
+    new_jan_days = (((jan_shared.get("gfs_table") or {}).get("locs") or [{}])[0].get("days") or [])
+    prev_jan_days = (jan_days[0].get("days") or []) if jan_days else []
+    jan_sources_failed = ("high1_base_gfs" not in ensemble) or ("high1_peak_gfs" not in ensemble)
+    if (not new_jan_days or jan_sources_failed) and prev_jan_days:
+        jan_shared = prev.get("jan_shared") or jan_shared
+        if prev_jan:
+            jan_hi_tab = prev_jan
 
     data = {
         "schema_version": 2,
@@ -1299,8 +1564,23 @@ def main():
     for t in data["tabs"]:
         print(f"  - {t['id']}: {t['signal']['emoji']} {t['signal']['label']} · {t['signal']['text']}")
     for r in x6_compare.get("resorts", []):
-        s = r["summary"]
-        print(f"  - x6 {r['key']}: {r['signal']['emoji']} {r['signal']['label']} · 최저 {s['tmin']}°C · 체감 {s['feels_min']}°C · 돌풍 {s['gust_max']}m/s · {r['signal']['text']}")
+        s = r.get("summary") or {}
+        stale = " · stale" if r.get("stale") else ""
+        print(
+            f"  - x6 {r['key']}: {r['signal']['emoji']} {r['signal']['label']} · "
+            f"최저 {s.get('tmin')}°C · 체감 {s.get('feels_min')}°C · 돌풍 {s.get('gust_max')}m/s · "
+            f"{r['signal']['text']}{stale}"
+        )
+
+    dec_days_ok = _ensemble_day_count(dec_tab) > 0
+    jan_days_ok = bool((((jan_shared.get("gfs_table") or {}).get("locs") or [{}])[0].get("days") or []))
+    x6_count_ok = len(x6_compare.get("resorts") or []) == len(X6_ORDER)
+    critical_missing = (not ensemble) or (not dec_days_ok) or (not jan_days_ok) or (x6_expected and not x6_count_ok)
+    if critical_missing:
+        print("[error] critical forecast data missing after update", file=sys.stderr)
+        return 1
+    if ensemble_failures and not ensemble:
+        return 1
     return 0
 
 
