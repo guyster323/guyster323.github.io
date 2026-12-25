@@ -15,3 +15,17 @@ PY
 node --check /tmp/ski-weather-inline.js
 TZ=America/Los_Angeles node ski-weather/tests/test_frontend.cjs
 python3 ski-weather/tests/test_regression.py
+python3 - <<'PY'
+from pathlib import Path
+import yaml
+path = Path(".github/workflows/ski-weather-update.yml")
+data = yaml.safe_load(path.read_text(encoding="utf-8"))
+assert isinstance(data, dict) and "jobs" in data
+trigger = data.get("on", data.get(True))
+cron = trigger["schedule"][0]["cron"]
+assert cron == "25 0,6,12,18 * * *", cron
+text = path.read_text(encoding="utf-8")
+assert "git fetch origin main" in text
+assert "--force" not in text
+print("workflow yaml ok:", cron)
+PY

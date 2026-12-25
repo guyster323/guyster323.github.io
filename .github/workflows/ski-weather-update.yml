@@ -1,11 +1,12 @@
 name: ski-weather update
 
 # 웰리힐리파크 · 하이원 스키장 날씨 대시보드 데이터(data/weather.json) 자동 갱신
-# 6시간마다 (UTC 00/06/12/18시 = KST 09/15/21/03시) + 수동 실행(workflow_dispatch)
+# 6시간마다 (UTC 00/06/12/18시 25분 = KST 09:25/15:25/21:25/03:25) + 수동 실행(workflow_dispatch)
+# Pickle 의 :00 KST weather.json 커밋과 겹치지 않도록 25분으로 비킨다.
 
 on:
   schedule:
-    - cron: '0 */6 * * *'
+    - cron: '25 0,6,12,18 * * *'
   workflow_dispatch:
 
 permissions:
@@ -22,6 +23,9 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -33,12 +37,36 @@ jobs:
 
       - name: Commit and push if changed
         run: |
+          set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add ski-weather/data/weather.json
-          if git diff --cached --quiet; then
-            echo "No changes to ski-weather/data/weather.json"
-          else
+
+          generated="$(mktemp)"
+          cp ski-weather/data/weather.json "$generated"
+
+          push_once() {
+            git fetch origin main
+            git checkout -B main origin/main
+            cp "$generated" ski-weather/data/weather.json
+            git add ski-weather/data/weather.json
+            if git diff --cached --quiet; then
+              echo "No changes to ski-weather/data/weather.json"
+              return 0
+            fi
             git commit -m "chore(ski-weather): auto-update weather data ($(date -u +%Y-%m-%dT%H:%MZ))"
-            git push
-          fi
+            git push origin HEAD:main
+          }
+
+          attempt=1
+          max_attempts=5
+          until push_once; do
+            if [ "$attempt" -ge "$max_attempts" ]; then
+              echo "Failed to push weather.json after ${max_attempts} attempts"
+              exit 1
+            fi
+            echo "Push collided with concurrent main update; retrying (${attempt}/${max_attempts})"
+            attempt=$((attempt + 1))
+            sleep $((attempt * 2))
+            git rebase --abort >/dev/null 2>&1 || true
+            git reset --hard HEAD >/dev/null 2>&1 || true
+          done

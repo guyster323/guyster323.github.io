@@ -12,7 +12,7 @@
 - 주소: <https://guyster323.github.io/ski-weather/>
 - 데이터: `data/weather.json` — Open-Meteo(ECMWF IFS 51앙상블 · GFS 31앙상블 · 시간별 예보), 최근 10년 ERA5 실측 기후, Apple Weather 10일 예보
 - 갱신: `python3 ski-weather/scripts/update_weather.py` (표준 라이브러리만 사용, `apple_weather` 블록은 보존)
-- 자동 갱신(6시간마다): `.github/workflows/ski-weather-update.yml` 이 GitHub Actions에서 `python3 ski-weather/scripts/update_weather.py` 를 실행해 `data/weather.json`을 갱신합니다. 워크플로 YAML은 반드시 `.github/workflows/` 아래에 둡니다.
+- 자동 갱신(6시간마다): `.github/workflows/ski-weather-update.yml` 이 GitHub Actions에서 `python3 ski-weather/scripts/update_weather.py` 를 실행해 `data/weather.json`을 갱신합니다. 스케줄은 KST 03:25 · 09:25 · 15:25 · 21:25 이며, `main`의 `:00` 자동 커밋과 겹치지 않게 맞춰 두었습니다. 워크플로 YAML은 반드시 `.github/workflows/` 아래에 둡니다. 일부 예보만 이전 값으로 대체되면 해당 탭에 `stale`과 원래 예보 시각이 남습니다.
 
 이 페이지에는 일정 날짜 · 숙소명 · 무료취소 마감일 · 날씨 정보만 담습니다.
 
