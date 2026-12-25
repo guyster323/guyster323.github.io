@@ -142,6 +142,9 @@ class WeatherUpdateRegressionTest(unittest.TestCase):
         self.assertEqual(items["wind"]["level"], self.prev["tabs"][0]["items"][2]["level"])
         self.assertEqual(after["tabs"][0]["signal"]["level"], "danger")
         self.assertIn("강풍", after["tabs"][0]["signal"]["text"])
+        self.assertTrue(after["tabs"][0].get("stale"))
+        self.assertEqual(after["tabs"][0].get("stale_from_kst"), self.prev["generated_at_kst"])
+        self.assertEqual(after["tabs"][0].get("updated_at_kst"), self.prev["generated_at_kst"])
 
         # 하이원 GFS 실패 시 1월 탭 이전 값 보존
         shutil.copy2(DATA_PATH, self.data_path)
@@ -164,6 +167,10 @@ class WeatherUpdateRegressionTest(unittest.TestCase):
         self.assertEqual(after["tabs"][1]["signal"]["level"], self.prev["tabs"][1]["signal"]["level"])
         jan_items = {it["key"]: it for it in after["tabs"][1]["items"]}
         self.assertNotEqual(jan_items["temp"]["detail"], "데이터 없음")
+        self.assertTrue(after["tabs"][1].get("stale"))
+        self.assertEqual(after["tabs"][1].get("stale_from_kst"), self.prev["generated_at_kst"])
+        self.assertEqual(after["tabs"][1].get("updated_at_kst"), self.prev["generated_at_kst"])
+        self.assertFalse(after["tabs"][0].get("stale"))
 
     def test_single_resort_failure_keeps_six_resorts_with_stale(self):
         def fetch_x6(lat, lon, model, start_date, end_date):
@@ -187,6 +194,23 @@ class WeatherUpdateRegressionTest(unittest.TestCase):
         self.assertEqual(jisan["signal"]["level"], prev_jisan["signal"]["level"])
         self.assertEqual(len(jisan.get("days") or []), len(prev_jisan.get("days") or []))
 
+    def test_fresh_success_clears_tab_stale_flag(self):
+        with patch.object(uw, "fetch_ensemble", return_value=ENSEMBLE_OK), patch.object(
+            uw, "fetch_hourly", return_value=HOURLY_OK
+        ), patch.object(uw, "fetch_x6_hourly", return_value=X6_OK):
+            rc = uw.main()
+        after = self._read()
+        self.assertEqual(rc, 0)
+        # 14일 ECMWF fixture 는 1월 여행일을 담지 않으므로 하이원 탭은 이전 값으로 남을 수 있다.
+        self.assertIn("stale", after["tabs"][0])
+        if all(
+            d in (((ENSEMBLE_OK.get("daily") or {}).get("time") or []))
+            for d in uw.TRIP_DEC_DATES
+        ):
+            self.assertFalse(after["tabs"][0].get("stale"))
+            self.assertTrue(after["tabs"][0].get("updated_at_kst"))
+            self.assertNotEqual(after["tabs"][0].get("updated_at_kst"), self.prev["generated_at_kst"])
+
 
 class StaticAndFrontendTest(unittest.TestCase):
     def test_workflow_yaml_lives_only_under_github_workflows(self):
@@ -206,6 +230,12 @@ class StaticAndFrontendTest(unittest.TestCase):
         self.assertEqual(leftovers, [], f"workflow YAML outside .github/workflows: {leftovers}")
         text = (allowed / "ski-weather-update.yml").read_text(encoding="utf-8")
         self.assertIn("python3 ski-weather/scripts/update_weather.py", text)
+        self.assertIn("25 0,6,12,18 * * *", text)
+        self.assertIn("concurrency:", text)
+        self.assertIn("git fetch origin main", text)
+        self.assertIn("git push origin HEAD:main", text)
+        self.assertNotIn("force", text.lower())
+        self.assertNotIn("--force", text)
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
         self.assertIn(".github/workflows/ski-weather-update.yml", readme)
         self.assertNotIn("이 파일을 저장소 루트의 `.github/workflows/` 로 옮기면", readme)
@@ -249,6 +279,8 @@ class StaticAndFrontendTest(unittest.TestCase):
         self.assertIn("getUTCDay()", html)
         self.assertNotIn("isoToDate(iso).getDay()", html)
         self.assertIn("function safeUrl(", html)
+        self.assertIn("function staleBadgeText(", html)
+        self.assertIn("이전 값", html)
 
 
 if __name__ == "__main__":

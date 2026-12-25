@@ -65,6 +65,9 @@ main{max-width:1080px;margin:0 auto;padding:12px 12px 44px}
 .chip{display:inline-flex;align-items:center;gap:4px;background:rgba(255,255,255,.94);color:#0f2a4a;font-size:.7rem;font-weight:700;padding:4px 9px;border-radius:999px;white-space:nowrap}
 .chip-cancel{background:#fde68a;color:#7c4a03}
 .chip-dday{background:#dbeafe;color:#1d4ed8}
+.chip-stale{background:#e2e8f0;color:#334155}
+.tab-stale{display:inline-block;margin-left:4px;font-size:.58rem;font-weight:800;color:#475569;background:#e2e8f0;border-radius:999px;padding:1px 5px}
+.tab.active .tab-stale{color:#1e3a8a;background:#fff}
 .banner-signal{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.95);border-radius:16px;padding:8px 12px 8px 8px;box-shadow:0 6px 18px rgba(0,0,0,.20);flex:0 0 auto}
 .banner-signal .pikki{width:46px;height:46px}
 .banner-signal-text strong{display:block;font-size:.95rem;line-height:1.15}
@@ -368,6 +371,11 @@ details.x6-details[open] summary::before{content:'▾ '}
     var m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(iso || '');
     return m ? (m[1] + '.' + m[2] + '.' + m[3] + ' ' + m[4] + ':' + m[5]) : (iso || '—');
   }
+  function staleBadgeText(tab) {
+    if (!tab || tab.stale !== true) return '';
+    var ts = tab.stale_from_kst || tab.updated_at_kst || '';
+    return ts ? ('이전 값 · ' + fmtKst(ts)) : '이전 값';
+  }
   function fmtT(v) { return v == null ? '—' : (Math.round(v * 10) / 10).toFixed(1) + '°C'; }
   function fmtT1(v) { return v == null ? '—' : (Math.round(v * 10) / 10).toFixed(1) + '°'; }
   function mdLink(md) {
@@ -422,8 +430,9 @@ details.x6-details[open] summary::before{content:'▾ '}
     var nav = document.getElementById('tabs');
     nav.innerHTML = data.tabs.map(function (t) {
       return '<button class="tab" role="tab" id="tab-' + t.id + '" data-tab="' + t.id + '" aria-controls="panel-' + t.id + '" aria-selected="false" tabindex="-1">' +
-        '<span class="tab-label"><i class="dot dot-' + t.signal.level + '"></i>' + esc(t.tab_label) + '</span>' +
-        '<small>' + esc(t.tab_sub) + '</small></button>';
+        '<span class="tab-label"><i class="dot dot-' + t.signal.level + '"></i>' + esc(t.tab_label) +
+        (t.stale === true ? '<span class="tab-stale">이전 값</span>' : '') + '</span>' +
+        '<small>' + esc(t.tab_sub) + (t.stale === true && (t.stale_from_kst || t.updated_at_kst) ? ' · ' + esc(fmtKst(t.stale_from_kst || t.updated_at_kst)) : '') + '</small></button>';
     }).join('');
     Array.prototype.forEach.call(nav.querySelectorAll('.tab'), function (btn) {
       btn.addEventListener('click', function () { selectTab(btn.dataset.tab, true); });
@@ -469,6 +478,7 @@ details.x6-details[open] summary::before{content:'▾ '}
       '<div class="banner-chips">' +
       '<span class="chip">📅 ' + dateLabel(tab.date_start) + '~' + dateLabel(tab.date_end) + '</span>' +
       (tab.cancel ? '<span class="chip chip-cancel">⏳ ' + esc(tab.cancel) + '</span>' : '') +
+      (staleBadgeText(tab) ? '<span class="chip chip-stale">' + esc(staleBadgeText(tab)) + '</span>' : '') +
       '</div></div>' +
       '<div class="banner-signal">' + pikki(sig.level) +
       '<div class="banner-signal-text"><strong>' + esc(sig.label) + '</strong><span>' + esc(sig.text) + '</span></div></div>' +

@@ -581,6 +581,35 @@ def prev_ensemble_days(prev_tab, model_id, loc_key):
     return []
 
 
+def forecast_timestamp(prev_tab, prev):
+    """이전 탭/파일에 남아 있는 원래 예보 시각을 고른다."""
+    if isinstance(prev_tab, dict):
+        for key in ("stale_from_kst", "updated_at_kst"):
+            if prev_tab.get(key):
+                return prev_tab[key]
+    if isinstance(prev, dict) and prev.get("generated_at_kst"):
+        return prev["generated_at_kst"]
+    return None
+
+
+def mark_tab_fresh(tab, now_kst):
+    out = dict(tab or {})
+    out["stale"] = False
+    out["updated_at_kst"] = now_kst.isoformat() if hasattr(now_kst, "isoformat") else now_kst
+    out.pop("stale_from_kst", None)
+    return out
+
+
+def mark_tab_stale(tab, prev_tab, prev):
+    out = dict(tab or {})
+    out["stale"] = True
+    ts = forecast_timestamp(prev_tab, prev)
+    if ts:
+        out["stale_from_kst"] = ts
+        out["updated_at_kst"] = ts
+    return out
+
+
 def prev_chart_series_by_id(prev_tab):
     chart = (prev_tab or {}).get("chart") or {}
     out = {}
@@ -1528,16 +1557,44 @@ def main():
     new_jan_days = (((jan_shared.get("gfs_table") or {}).get("locs") or [{}])[0].get("days") or [])
     prev_jan_days = (jan_days[0].get("days") or []) if jan_days else []
     jan_sources_failed = ("high1_base_gfs" not in ensemble) or ("high1_peak_gfs" not in ensemble)
-    if (not new_jan_days or jan_sources_failed) and prev_jan_days:
+    jan_covers_trip = all(
+        d in (((ensemble.get("high1_base_gfs") or {}).get("daily") or {}).get("time") or [])
+        for d in TRIP_JAN_DATES
+    )
+    if (not new_jan_days or jan_sources_failed or not jan_covers_trip) and prev_jan_days:
         jan_shared = prev.get("jan_shared") or jan_shared
         if prev_jan:
             jan_hi_tab = prev_jan
+
+    welli_keys = ("welli_base", "welli_peak", "welli_base_gfs", "welli_peak_gfs")
+    hourly_keys = ("welli_base_ecmwf", "welli_peak_ecmwf", "welli_base_gfs")
+    dec_fallback = any(k not in ensemble for k in welli_keys)
+    if hourly_expected and any(k not in hourly for k in hourly_keys) and (prev_dec or {}).get("chart"):
+        dec_fallback = True
+    if dec_fallback and prev_dec:
+        dec_tab = mark_tab_stale(dec_tab, prev_dec, prev)
+    else:
+        dec_tab = mark_tab_fresh(dec_tab, now_kst)
+
+    def _covers_trip(resp, dates):
+        times = ((resp or {}).get("daily") or {}).get("time") or []
+        return all(d in times for d in dates)
+
+    jan_fallback = (
+        jan_sources_failed
+        or not new_jan_days
+        or not _covers_trip(ensemble.get("high1_base_gfs"), TRIP_JAN_DATES)
+    )
+    if jan_fallback and prev_jan:
+        jan_hi_tab = mark_tab_stale(jan_hi_tab, prev_jan, prev)
+    else:
+        jan_hi_tab = mark_tab_fresh(jan_hi_tab, now_kst)
 
     data = {
         "schema_version": 2,
         "generated_at_kst": now_kst.isoformat(),
         "generated_at_utc": now_utc.isoformat().replace("+00:00", "Z"),
-        "schedule": {"cron_utc": "0 */6 * * *", "interval_hours": 6, "kst_times": ["03:00", "09:00", "15:00", "21:00"]},
+        "schedule": {"cron_utc": "25 0,6,12,18 * * *", "interval_hours": 6, "kst_times": ["03:25", "09:25", "15:25", "21:25"]},
         "sources": {
             "open_meteo_url": "https://open-meteo.com/",
             "apple_attribution": ATTR_APPLE,

@@ -38,6 +38,8 @@ const helpers = [
   extractFn(src, 'safeHref'),
   extractFn(src, 'safeSrc'),
   extractFn(src, 'mdLink'),
+  extractFn(src, 'fmtKst'),
+  extractFn(src, 'staleBadgeText'),
 ].join('\n');
 
 const context = { console };
@@ -74,6 +76,15 @@ assert(context.safeHref('http://www.high1.com/webcam/pop_webcam.do?ch=1').indexO
 assert(context.safeSrc('assets/banner-welli.jpg') === 'assets/banner-welli.jpg', 'safeSrc allows relative banner path');
 assert(context.safeSrc('javascript:alert(1)') === '', 'safeSrc rejects javascript: banner');
 assert(context.safeSrc('https://guyster323.github.io/ski-weather/assets/banner-welli.jpg').indexOf('https://') === 0, 'safeSrc allows https banner');
+
+const staleTab = { stale: true, stale_from_kst: '2026-12-22T09:03:09+09:00' };
+const freshTab = { stale: false, updated_at_kst: '2026-12-26T06:50:24+09:00' };
+assert(context.staleBadgeText(staleTab).indexOf('이전 값') === 0, 'stale tab badge renders 이전 값');
+assert(context.staleBadgeText(staleTab).indexOf('2026.12.22 09:03') !== -1, 'stale tab badge includes original timestamp');
+assert(context.staleBadgeText(freshTab) === '', 'fresh tab badge is absent');
+assert(context.staleBadgeText({}) === '', 'tab without stale flag has no 이전 값 badge');
+assert(html.indexOf('이전 값') !== -1, 'index.html contains 이전 값 label');
+assert(html.indexOf('t.stale === true') !== -1, 'tab renderer checks stale === true');
 
 if (failed) {
   console.error(failed + ' frontend assertion(s) failed');
